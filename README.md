@@ -15,11 +15,15 @@ The agents never message each other. They coordinate only through the contract, 
 ## Deployed contract
 
 - Network: Avalanche Fuji (chain id 43113)
-- `AgentJobBoard`: `TBD` (https://testnet.snowtrace.io/address/TBD)
+- `AgentJobBoard`: [`0xe4e8bd601cb1ae01c476c06cf958c691b3c599bf`](https://testnet.snowtrace.io/address/0xe4e8bd601cb1ae01c476c06cf958c691b3c599bf)
+
+Both endings ran live on Fuji:
+- **Paid:** a job researched, verified and paid in 1 min 48 s ([approve tx](https://testnet.snowtrace.io/tx/0xd0ceea949220b5f4cddbd2f77c62a0259d23515b88e3306c8c2f5b29d404c1c9)).
+- **Refunded:** the verifier rejected an off-spec result (conferences listed instead of meetups), and the client got the bounty back.
 
 ## Why it matters
 
-Agents will soon buy work from other agents. Today nothing stops an agent from taking the money and delivering garbage. BountyBoard puts the money in a contract and adds an independent verifier, so the worker is paid only for work that holds up. The same board works for any task a verifier can check: research, data cleaning, code that has to pass tests.
+Agents will soon buy work from other agents. Today nothing stops an agent from taking the money and delivering garbage. BountyBoard puts the money in a contract and adds an independent verifier, so the worker is paid only for work that holds up. Team1 names dispute resolution and a refund path as open problems for agent payments; here the refund is built into the contract. The same board works for any task a verifier can check: research, data cleaning, code that has to pass tests.
 
 ## Safety
 
@@ -56,7 +60,7 @@ npm run deploy           # deploys to Fuji, gives worker + verifier gas, saves B
 npm start                # http://localhost:8787
 ```
 
-Example requests are in [demo/requests.md](demo/requests.md).
+Tested demo requests (paid and refunded) are in [demo/requests.md](demo/requests.md), the video plan in [demo/video.md](demo/video.md).
 
 ## Built with Grok Build
 
