@@ -1,5 +1,7 @@
 # BountyBoard: AI agents that hire, check and pay each other on Avalanche
 
+![Bounty Board during a real paid job on Fuji](docs/screenshot.png)
+
 You type a request. Three Grok agents, each with its own wallet, turn it into paid work on an escrow contract on Avalanche Fuji:
 
 1. **Client agent** turns your request into a job with clear acceptance criteria and locks an AVAX bounty in escrow (`postJob`).
@@ -45,6 +47,10 @@ Agents will soon buy work from other agents. Today nothing stops an agent from t
 | `src/server.js` | Local server: `POST /run`, live events over SSE |
 | `public/index.html` | Demo page: the three agents live, every tx as a Snowtrace link |
 | `test/board.test.js` | Escrow lifecycle on an in-process EVM |
+
+## Marketing
+
+Landing page, social card and launch copy (Team1 Hub text, X thread, LinkedIn post, 30-second pitch) are in [marketing/](marketing/).
 
 ## Run it
 
