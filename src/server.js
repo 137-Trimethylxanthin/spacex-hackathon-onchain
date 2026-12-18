@@ -1,7 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import { chain, explorer, wallets, addressUrl } from './chain.js';
-import { runJob, balances } from './agents.js';
+import { runJob, balances, WORKERS } from './agents.js';
 
 const PORT = Number(process.env.PORT || 8787);
 const clients = new Set();
@@ -36,7 +36,8 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, {
         network: chain.name, chainId: chain.id, explorer, contract, contractUrl: contract && addressUrl(contract),
         bounty: process.env.BOUNTY_AVAX || '0.01',
-        agents: Object.fromEntries(Object.entries(wallets).map(([r, w]) => [r, { address: w.account.address, url: addressUrl(w.account.address) }])),
+        agents: Object.fromEntries(Object.entries(wallets).map(([r, w]) => [r, { address: w.account.address, url: addressUrl(w.account.address), ...(WORKERS[r] && { name: WORKERS[r].name, model: WORKERS[r].model }) }])),
+        workers: Object.keys(WORKERS),
       });
     }
     if (req.method === 'GET' && url.pathname === '/balances') return json(res, 200, await balances());

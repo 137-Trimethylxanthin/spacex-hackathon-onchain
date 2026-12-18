@@ -3,7 +3,7 @@
   Bounty Board live page. Talks to src/server.js: GET /config, GET /balances, GET /events (SSE), POST /run.
 
   Demo mode (for rehearsing and recording, spends nothing):
-    /?demo          replays a canned run client-side that ends with the worker paid
+    /?demo          replays a canned run client-side: three workers race to claim, Swift wins and is paid
     /?demo=refund   same run, but the verifier rejects and the client is refunded
   In demo mode the page never opens /events and never POSTs /run; "Post job" (or Cmd/Ctrl+Enter)
   restarts the canned run, and it also starts on its own after a second.
@@ -73,11 +73,11 @@ body>*{flex:none}
 .who{display:flex;align-items:center;gap:12px}
 .role{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .think{display:inline-flex;gap:4px;opacity:0;transition:opacity .25s}
-.col.thinking .think{opacity:1}
+.thinking .think{opacity:1}
 .think i{width:6px;height:6px;border-radius:50%;background:var(--red)}
 /* pulses only while the agent is actually waiting on Grok (live 'thinking' events) */
-.col.thinking .think i{animation:pulse 1.2s var(--ease) infinite}
-.col.thinking .think i:nth-child(2){animation-delay:.15s}.col.thinking .think i:nth-child(3){animation-delay:.3s}
+.thinking .think i{animation:pulse 1.2s var(--ease) infinite}
+.thinking .think i:nth-child(2){animation-delay:.15s}.thinking .think i:nth-child(3){animation-delay:.3s}
 @keyframes pulse{0%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
 .addr{grid-column:1;align-self:end;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text3);justify-self:start;transition:color .2s}
 .addr[href]:hover{color:var(--text)}
@@ -100,8 +100,42 @@ body>*{flex:none}
 .txl::before,.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red)}
 a.txl:hover,a.chip:hover{border-color:var(--line2)}
 .txl .h{color:var(--text3)}
+/* reverted tx (ok:false): hollow dot, faint red outline, quiet label. Distinct, not alarming */
+.txl.rv,.chip.rv,.rvc{color:var(--text2);border-color:rgba(232,65,66,.34)}
+.txl.rv::before,.chip.rv::before,.rvc::before{background:transparent;box-shadow:inset 0 0 0 1.5px var(--red-ink)}
+.rvl{color:var(--red-ink);font-size:12px;letter-spacing:.01em}
+a.txl.rv:hover,a.chip.rv:hover,a.rvc:hover{border-color:rgba(232,65,66,.6)}
 .enter{animation:enter .42s var(--ease) both}
 @keyframes enter{from{opacity:0;transform:translateY(10px)}}
+
+/* worker cards: three racers, equal until the race settles, then the winner takes the column */
+.workers{display:flex;flex-direction:column;gap:10px;min-height:0}
+.wcard{flex:1 1 0;position:relative;background:var(--surface);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.wcard::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid var(--red);opacity:0;pointer-events:none;transition:opacity .6s var(--ease)}
+.wcard.won::after{opacity:.55}
+.wcard .ch{height:auto;padding:12px 16px 11px;row-gap:3px}
+.wcard .who{gap:8px;min-width:0}
+.wcard .role{font-size:18px}
+.model{font-size:11px;line-height:1;color:var(--text2);border:1px solid var(--line2);border-radius:6px;padding:3px 6px;white-space:nowrap}
+.wcard .addr{font-size:12px}
+.wcard .bal .n{font-size:21px}
+.wcard .bal .u{font-size:11px;margin-top:4px}
+.wcard .feed{padding:10px 16px 14px;gap:8px}
+.wcard .msg{font-size:15px}
+.wcard .tool,.wcard .txl{font-size:12.5px}
+.wcard .txl{padding:5px 12px 5px 10px}
+.wcard .empty{font-size:14px}
+.rvslot{display:none;grid-column:1;grid-row:2;align-self:end;justify-self:start;min-width:0}
+.rvc{display:inline-flex;align-items:center;gap:7px;font-size:12px;white-space:nowrap;background:var(--raised);border:1px solid rgba(232,65,66,.34);border-radius:99px;padding:4px 11px 4px 9px;transition:border-color .2s}
+.rvc .h{color:var(--text3)}
+.rvnone{font-size:12px;color:var(--text3)}
+.wcard.lost{flex:none}
+.wcard.lost .feed,.wcard.lost .addr{display:none}
+.wcard.lost .ch{border-bottom:0}
+.wcard.lost .rvslot{display:block}
+.wcard .who,.wcard .bal{transition:opacity .6s var(--ease)}
+.wcard.lost .who,.wcard.lost .bal{opacity:.5}
+.workers.still *,.workers.still *::after{transition:none!important;animation:none!important}
 
 /* escrow column */
 .escrow{display:flex;flex-direction:column;gap:18px;min-height:0}
@@ -146,8 +180,8 @@ a.txl:hover,a.chip:hover{border-color:var(--line2)}
 /* footer */
 footer{display:flex;align-items:center;gap:10px;min-height:32px;overflow:hidden}
 footer h2{font-size:14px;font-weight:600;color:var(--text2);margin-right:4px;white-space:nowrap}
-#txs{display:flex;gap:8px;flex-wrap:nowrap;overflow:hidden;flex:none}
-.chip{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:7px 14px 7px 12px;transition:border-color .2s}
+#txs{display:flex;gap:6px;flex-wrap:nowrap;overflow:hidden;flex:0 1 auto;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-size:12.5px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 12px 6px 10px;transition:border-color .2s}
 .chip .h{color:var(--text3)}
 #sys{color:var(--text3);font-size:14px;margin-left:auto;flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -157,6 +191,7 @@ footer h2{font-size:14px;font-weight:600;color:var(--text2);margin-right:4px;whi
   body{overflow:auto;height:auto}
   #stage{grid-template-columns:1fr}
   .col{min-height:300px}
+  .wcard{flex:none;min-height:200px}.wcard.lost{min-height:0}
   .track{flex-direction:row;gap:18px;flex-wrap:wrap}
   .step:not(:last-child)::after,.step .fill{display:none}
   #token{display:none}
@@ -170,7 +205,7 @@ footer h2{font-size:14px;font-weight:600;color:var(--text2);margin-right:4px;whi
 <body>
 <header>
   <h1>Bounty Board</h1>
-  <span class="tag">Three Grok agents hire, verify and pay each other through escrow on Avalanche</span>
+  <span class="tag">Three Grok workers race to claim a job. Escrow on Avalanche pays the winner</span>
   <span class="net" id="net">Connecting</span>
   <a class="contract mono" id="contract" target="_blank" rel="noopener"></a>
 </header>
@@ -192,9 +227,13 @@ footer h2{font-size:14px;font-weight:600;color:var(--text2);margin-right:4px;whi
 </section>
 <footer><h2>Onchain</h2><div id="txs"></div><span id="sys"></span></footer>
 <script>
-const ROLES=['client','worker','verifier'];
-const NAMES={client:'Client',worker:'Worker',verifier:'Verifier'};
-const IDLE={client:'Turns the request into a job and locks the bounty.',worker:'Claims open jobs and does the research.',verifier:'Checks the result, then pays or refunds.'};
+// shortcut: worker ids are fixed by the backend contract (w1..w3); names/models are refreshed from /config
+const WORKERS=['w1','w2','w3'];
+const ROLES=['client',...WORKERS,'verifier'];
+const NAMES={client:'Client',verifier:'Verifier',w1:'Atlas',w2:'Swift',w3:'Sage'};
+const MODELS={w1:'grok-4.7',w2:'grok-4.5',w3:'grok-4.6'};
+const IDLE={client:'Turns the request into a job and locks the bounty.',verifier:'Checks the result, then pays or refunds.',
+  w1:'Thorough. Reads sources before answering.',w2:'Fast. Claims first, answers from search.',w3:'Careful. Checks dates and links.'};
 const STEPS=['Open','Claimed','Submitted','Paid'];
 const DEMO=new URLSearchParams(location.search).has('demo');
 const $=id=>document.getElementById(id);
@@ -206,37 +245,49 @@ const SVGNS='http://www.w3.org/2000/svg';
 function icon(d){const s=document.createElementNS(SVGNS,'svg');s.setAttribute('viewBox','0 0 12 12');s.setAttribute('class','i');s.setAttribute('aria-hidden','true');const p=document.createElementNS(SVGNS,'path');p.setAttribute('d',d);s.append(p);return s}
 const ARROW_OUT='M4 3h5v5M9 3 3 9';
 
-let cfg=null,jobId=null,running=false,status=null;
+let cfg=null,jobId=null,running=false,status=null,winner=null;
+const claims={};   // worker id -> its claim tx event, kept so a loser can show its reverted claim
 // The server replays the whole run on every (re)connect. Events in that burst render without motion.
 let burstUntil=0;
 const live=()=>{const now=performance.now();if(now<burstUntil){burstUntil=Math.max(burstUntil,now+150);return false}return !reduced.matches};
 const cols={};
 
-// columns: Client | Escrow | Worker | Verifier
+// columns: Client | Escrow | Workers (three stacked cards) | Verifier
+const wbox=el('section','workers');wbox.setAttribute('aria-label','Workers');
 ROLES.forEach(r=>{
-  const c=el('section','col');c.setAttribute('aria-label',NAMES[r]+' agent');
+  const isW=WORKERS.includes(r);
+  const c=el('section',isW?'wcard':'col');c.setAttribute('aria-label',NAMES[r]+(isW?' worker':' agent'));
   const h=el('div','ch'),who=el('div','who'),th=el('span','think');th.setAttribute('aria-hidden','true');th.append(el('i'),el('i'),el('i'));
-  who.append(el('span','role',NAMES[r]),th);
+  const role=el('span','role',NAMES[r]),model=isW?el('span','model mono',MODELS[r]):null;
+  who.append(...(model?[role,model,th]:[role,th]));
   const addr=el('a','mono addr');addr.target='_blank';addr.rel='noopener';
   const bal=el('div','bal'),n=el('span','n mono','–');bal.append(n,el('span','u','AVAX'));
   h.append(who,bal,addr);
+  const rv=isW?el('div','rvslot'):null;if(rv)h.append(rv);
   const feed=el('div','feed');feed.setAttribute('aria-live','polite');
   c.append(h,feed);
-  if(r==='client')$('stage').insertBefore(c,$('escrowCol'));else $('stage').insertBefore(c,$('token'));
-  cols[r]={c,feed,addr,n,shown:null};
+  if(r==='client')$('stage').insertBefore(c,$('escrowCol'));
+  else if(isW)wbox.append(c);
+  else $('stage').insertBefore(c,$('token'));
+  cols[r]={c,feed,addr,n,role,model,rv,shown:null};
 });
+$('stage').insertBefore(wbox,cols.verifier.c);
 
 /* ---------- status track ---------- */
 function buildTrack(last){
   const t=$('track');t.textContent='';
-  STEPS.forEach((n,i)=>{const s=el('li','step',i===3&&last==='Refunded'?'Refunded':n);s.prepend(el('span','fill'));t.append(s)});
+  STEPS.forEach((n,i)=>{
+    const label=i===3&&last==='Refunded'?'Refunded':n==='Claimed'&&winner&&last&&last!=='Open'?'Claimed by '+NAMES[winner]:n;
+    const s=el('li','step',label);s.prepend(el('span','fill'));t.append(s)});
+}
+function paintTrack(st){
+  buildTrack(st);
+  const idx=st==='Refunded'?3:STEPS.indexOf(st);
+  [...$('track').children].forEach((s,i)=>{if(i<idx)s.classList.add('done');if(i===idx){s.classList.add('cur');if(st==='Paid')s.classList.add('ok');if(st==='Refunded')s.classList.add('bad')}});
 }
 function setStatus(st){
   if(!STEPS.includes(st)&&st!=='Refunded')return;
-  status=st;buildTrack(st);
-  const idx=st==='Refunded'?3:STEPS.indexOf(st);
-  [...$('track').children].forEach((s,i)=>{if(i<idx)s.classList.add('done');if(i===idx){s.classList.add('cur');if(st==='Paid')s.classList.add('ok');if(st==='Refunded')s.classList.add('bad')}});
-  moveMoney(st);
+  status=st;paintTrack(st);moveMoney(st);
 }
 
 /* ---------- the bounty token: client -> escrow -> worker (or back) ---------- */
@@ -265,7 +316,7 @@ function moveMoney(st){
       setTok('client',{scale:1});later(380,()=>setTok('escrow'));
     }else setTok('escrow',{animate:anim});
   }else if(st==='Paid'||st==='Refunded'){
-    const to=st==='Paid'?'worker':'client';
+    const to=st==='Paid'?(cols[winner]?winner:WORKERS[0]):'client';
     if(!anim){setTok(to,{opacity:0,animate:false});return}
     if($('token').dataset.at!=='escrow')setTok('escrow',{animate:false});
     $('token').offsetWidth;setTok(to);
@@ -278,7 +329,8 @@ function hideToken(){tokTimers.forEach(clearTimeout);tokTimers=[];setTok('client
 /* ---------- feeds ---------- */
 function idle(r){cols[r].feed.append(el('p','empty',IDLE[r]))}
 function reset(){
-  ROLES.forEach(r=>{cols[r].feed.textContent='';idle(r);cols[r].c.classList.remove('thinking')});
+  ROLES.forEach(r=>{cols[r].feed.textContent='';idle(r);cols[r].c.classList.remove('thinking','won','lost');if(cols[r].rv){cols[r].rv.textContent='';cols[r].c.setAttribute('aria-label',NAMES[r]+' worker')}});
+  winner=null;WORKERS.forEach(w=>{delete claims[w]});
   $('txs').textContent='';$('res').classList.remove('show');$('err').classList.remove('show');$('sys').textContent='';
   buildTrack();jobId=null;status=null;hideToken();
 }
@@ -290,7 +342,37 @@ function add(agent,node){
 }
 function linkify(node,url){const u=safeUrl(url);if(!u)return node;const a=el('a',node.className);a.href=u;a.target='_blank';a.rel='noopener';a.append(...node.childNodes);return a}
 function argsStr(a){try{const s=JSON.stringify(a);return !s||s==='{}'?'':s.length>160?s.slice(0,160)+'…':s}catch{return''}}
-function txNode(cls,e){const n=el('span',cls);n.append(el('span','',String(e.action||'tx')),el('span','h mono',short(e.hash)),icon(ARROW_OUT));return linkify(n,e.url)}
+function txNode(cls,e){
+  const bad=e.ok===false,n=el('span',cls+(bad?' rv':''));
+  n.append(el('span','',String(e.action||'tx')),el('span','h mono',short(e.hash)));
+  if(bad)n.append(el('span','rvl','reverted'));
+  n.append(icon(ARROW_OUT));return linkify(n,e.url);
+}
+
+/* ---------- the claim race ---------- */
+function setWinner(w){if(cols[w]&&WORKERS.includes(w))winner=w}
+// a losing card collapses to its header and shows the claim that the contract reverted
+function showLoss(w){
+  const slot=cols[w].rv;slot.textContent='';
+  const t=claims[w];
+  if(t&&t.ok===false){
+    const n=el('span','rvc');n.append(el('span','','Claim reverted'),el('span','h mono',short(t.hash)),icon(ARROW_OUT));
+    const a=linkify(n,t.url);if(live())a.classList.add('enter');slot.append(a);
+  }else slot.append(el('span','rvnone',t?'Claim not taken':'Did not claim'));
+}
+function applyRace(w){
+  setWinner(w);if(!winner)return;
+  const still=!live();
+  if(still){wbox.classList.add('still');requestAnimationFrame(()=>requestAnimationFrame(()=>wbox.classList.remove('still')))}
+  WORKERS.forEach(id=>{
+    const c=cols[id],won=id===winner;
+    c.c.classList.toggle('won',won);c.c.classList.toggle('lost',!won);
+    c.c.setAttribute('aria-label',NAMES[id]+' worker, '+(won?'won the claim':'lost the claim'));
+    if(won)c.rv.textContent='';else{c.c.classList.remove('thinking');showLoss(id)}
+  });
+  const f=cols[winner].feed;f.scrollTop=f.scrollHeight;
+  if(status&&status!=='Open')paintTrack(status);
+}
 
 function handle(e){
   switch(e.type){
@@ -308,15 +390,22 @@ function handle(e){
   case 'tx':{
     add(e.agent,txNode('txl',e));
     const chip=txNode('chip',e);if(live())chip.classList.add('enter');
-    $('txs').append(chip);break}
+    $('txs').append(chip);
+    if(e.action==='claim'&&WORKERS.includes(e.agent)){claims[e.agent]=e;if(cols[e.agent].c.classList.contains('lost'))showLoss(e.agent)}
+    break}
+  case 'race':
+    applyRace(e.winner);break;
   case 'status':
     if(e.status==='Open'&&jobId!==e.jobId){$('res').classList.remove('show');jobId=e.jobId}
+    if(e.status==='Claimed')setWinner(e.worker);
     setStatus(e.status);break;
   case 'result':
+    setWinner(e.worker);
     $('resText').textContent=e.result||'';
     $('resWhy').textContent=e.reason?'Verifier: '+e.reason:'';
-    $('resPaid').textContent=e.paid?'Worker paid '+(e.bounty||(cfg&&cfg.bounty)||'')+' AVAX':e.status==='Refunded'||!e.status?'Client refunded':'Not settled ('+e.status+')';
+    $('resPaid').textContent=e.paid?'Paid '+(winner?NAMES[winner]:'worker')+' '+(e.bounty||(cfg&&cfg.bounty)||'')+' AVAX':e.status==='Refunded'||!e.status?'Client refunded':'Not settled ('+e.status+')';
     $('res').classList.toggle('no',!e.paid);$('res').classList.add('show');
+    ROLES.forEach(r=>{const f=cols[r].feed;f.scrollTop=f.scrollHeight});   // the panel shrinks the stage; keep the newest lines in view
     if(live())$('res').classList.add('enter');else $('res').classList.remove('enter');
     break;
   case 'done':setRunning(false);ROLES.forEach(r=>cols[r].c.classList.remove('thinking'));break;
@@ -343,8 +432,12 @@ function showConfig(c){
   const a=$('contract');a.textContent='';
   if(cfg.contract){a.append(el('span','','Contract '+short(cfg.contract)),icon(ARROW_OUT));const u=safeUrl(cfg.contractUrl);if(u)a.href=u}
   else a.textContent='Contract not deployed';
-  ROLES.forEach(r=>{const ag=cfg.agents&&cfg.agents[r];if(!ag)return;const ad=cols[r].addr;ad.textContent='';ad.append(el('span','',short(ag.address)),icon(ARROW_OUT));
-    const u=safeUrl(ag.url);if(u)ad.href=u});
+  ROLES.forEach(r=>{const ag=cfg.agents&&cfg.agents[r];if(!ag)return;const col=cols[r],ad=col.addr;ad.textContent='';ad.append(el('span','',short(ag.address)),icon(ARROW_OUT));
+    const u=safeUrl(ag.url);if(u)ad.href=u;else ad.removeAttribute('href');
+    if(col.model){
+      if(ag.name){NAMES[r]=String(ag.name);col.role.textContent=NAMES[r];col.c.setAttribute('aria-label',NAMES[r]+' worker')}
+      if(ag.model)col.model.textContent=String(ag.model);
+    }});
   requestAnimationFrame(()=>{if(status)moveMoneyStatic()});
 }
 function moveMoneyStatic(){const b=burstUntil;burstUntil=performance.now()+150;moveMoney(status);burstUntil=b}
@@ -370,11 +463,12 @@ async function postJob(request){
 }
 
 /* ---------- ?demo: canned run, client-side only ---------- */
-const demo={timers:[],bal:{client:0.44,worker:0.02,verifier:0.02}};
+const demo={timers:[],bal:{client:0.44,w1:0.06,w2:0.02,w3:0.02,verifier:0.02}};
 function demoRun(request){
   demo.timers.forEach(clearTimeout);demo.timers=[];
   const refund=new URLSearchParams(location.search).get('demo')==='refund';
-  const tx=(agent,action)=>{const h='0x'+[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');return {type:'tx',agent,action,hash:h,url:'https://testnet.snowtrace.io/tx/'+h}};
+  const tx=(agent,action,ok=true)=>{const h='0x'+[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');return {type:'tx',agent,action,hash:h,url:'https://testnet.snowtrace.io/tx/'+h,ok}};
+  const on=(agent,v)=>({type:'thinking',agent,on:v});
   const think=(agent,ms)=>[[0,{type:'thinking',agent,on:true}],[ms,{type:'thinking',agent,on:false}]];
   const S=[
     [0,{type:'log',agent:'system',text:'Request: '+request}],
@@ -384,18 +478,29 @@ function demoRun(request){
     [900,tx('client','postJob')],
     [200,{type:'status',jobId:1,status:'Open'},()=>{demo.bal.client-=0.01}],
     [1200,{type:'log',agent:'client',text:'Posted the job with date and link requirements. 0.01 AVAX is locked in escrow.'}],
-    ...think('worker',1200),
-    [200,{type:'tool',agent:'worker',name:'list_open_jobs',args:{}}],
-    [700,{type:'tool',agent:'worker',name:'claim_job',args:{jobId:1}}],
-    [900,tx('worker','claim')],
-    [200,{type:'status',jobId:1,status:'Claimed'}],
-    ...think('worker',1500),
-    [200,{type:'tool',agent:'worker',name:'web_search',args:{query:'upcoming crypto blockchain meetups Vienna Austria January 2027 Meetup Luma'}}],
-    [1200,{type:'tool',agent:'worker',name:'fetch_url',args:{url:'https://bitcoinonly.events/tag/vienna'}}],
-    [1200,{type:'tool',agent:'worker',name:'fetch_url',args:{url:'https://lu.ma/vienna-crypto'}}],
-    ...think('worker',1300),
-    [200,{type:'log',agent:'worker',text:'Found three upcoming events with public listings. Submitting the result.'}],
-    [700,tx('worker','submit')],
+    // the race: all three see the open job at once and claim within a few hundred ms
+    [0,on('w1',true)],[90,on('w2',true)],[110,on('w3',true)],
+    [600,{type:'tool',agent:'w2',name:'list_open_jobs',args:{}}],
+    [140,{type:'tool',agent:'w1',name:'list_open_jobs',args:{}}],
+    [160,{type:'tool',agent:'w3',name:'list_open_jobs',args:{}}],
+    [380,on('w2',false)],[0,{type:'tool',agent:'w2',name:'claim_job',args:{jobId:1}}],
+    [260,on('w3',false)],[0,{type:'tool',agent:'w3',name:'claim_job',args:{jobId:1}}],
+    [180,on('w1',false)],[0,{type:'tool',agent:'w1',name:'claim_job',args:{jobId:1}}],
+    [1000,tx('w2','claim')],
+    [180,tx('w1','claim',false)],
+    [140,tx('w3','claim',false)],
+    [500,{type:'race',jobId:1,winner:'w2',order:['w2','w1','w3']}],
+    [150,{type:'status',jobId:1,status:'Claimed',worker:'w2'}],
+    [0,{type:'log',agent:'w1',text:'Lost the claim race to Swift.'}],
+    [0,{type:'log',agent:'w3',text:'Lost the claim race to Swift.'}],
+    [600,{type:'log',agent:'w2',text:'Claimed job 1. Searching for upcoming Vienna meetups.'}],
+    ...think('w2',1500),
+    [200,{type:'tool',agent:'w2',name:'web_search',args:{query:'upcoming crypto blockchain meetups Vienna Austria January 2027 Meetup Luma'}}],
+    [1200,{type:'tool',agent:'w2',name:'fetch_url',args:{url:'https://bitcoinonly.events/tag/vienna'}}],
+    [1200,{type:'tool',agent:'w2',name:'fetch_url',args:{url:'https://lu.ma/vienna-crypto'}}],
+    ...think('w2',1300),
+    [200,{type:'log',agent:'w2',text:'Found three upcoming events with public listings. Submitting the result.'}],
+    [700,tx('w2','submit')],
     [200,{type:'status',jobId:1,status:'Submitted'}],
     ...think('verifier',1500),
     [200,{type:'tool',agent:'verifier',name:'fetch_url',args:{url:'https://bitcoinonly.events/einundzwanzig-wien-bitcoin-meetup-2701/'}}],
@@ -403,8 +508,8 @@ function demoRun(request){
     ...think('verifier',1300),
     [200,{type:'log',agent:'verifier',text:refund?'The second link points to a past event. The spec asked for upcoming events only, so I am rejecting.':'All three links load and match the names and dates. Approving.'}],
     [800,tx('verifier',refund?'reject':'approve')],
-    [200,{type:'status',jobId:1,status:refund?'Refunded':'Paid'},()=>{if(refund)demo.bal.client+=0.01;else demo.bal.worker+=0.01}],
-    [400,{type:'result',jobId:1,paid:!refund,
+    [200,{type:'status',jobId:1,status:refund?'Refunded':'Paid'},()=>{if(refund)demo.bal.client+=0.01;else demo.bal.w2+=0.01}],
+    [400,{type:'result',jobId:1,paid:!refund,worker:'w2',status:refund?'Refunded':'Paid',
       result:'1. Einundzwanzig Wien Bitcoin Meetup, 2027-01-07, Metalab, bitcoinonly.events/einundzwanzig-wien-bitcoin-meetup-2701\n2. Vienna Blockchain Society, 2027-01-14, Talent Garden, lu.ma/vienna-crypto\n3. Ethereum Vienna, 2027-01-21, Sektor5, meetup.com/ethereum-vienna',
       reason:refund?'Event 2 took place on 2026-11-14, before the completion date.':'Three upcoming Vienna events, each with a working public listing that matches name and date.'}],
     [600,{type:'done'}],
@@ -427,7 +532,11 @@ reset();
 if(DEMO){
   showConfig({network:'Avalanche Fuji',chainId:43113,bounty:'0.01',contract:'0xe4e8bd601cb1ae01c476c06cf958c691b3c599bf',
     contractUrl:'https://testnet.snowtrace.io/address/0xe4e8bd601cb1ae01c476c06cf958c691b3c599bf',
-    agents:{client:{address:'0xB63e3C03585004948D960b92599f337CcAf65fd7'},worker:{address:'0xd9E3d360D568843D3251f03fD95DA1089ef986ca'},verifier:{address:'0x512Bae2F2199741Ca97CDE7Bc42A14466d0A07Cf'}}});
+    agents:{client:{address:'0xB63e3C03585004948D960b92599f337CcAf65fd7'},verifier:{address:'0x512Bae2F2199741Ca97CDE7Bc42A14466d0A07Cf'},
+      w1:{address:'0xd9E3d360D568843D3251f03fD95DA1089ef986ca',name:'Atlas',model:'grok-4.7'},
+      w2:{address:'0x3C7f1B9a2E0d84c6A5b1F27e9D03aB4c8E61f5D2',name:'Swift',model:'grok-4.5'},
+      w3:{address:'0x9A04eD5c71B3f28E6d0C4a9B7e15F3c2D8b06E47',name:'Sage',model:'grok-4.6'}},
+    workers:['w1','w2','w3']});
   demoBalances();setTimeout(()=>demoRun($('req').placeholder),1000);
 }else{
   loadConfig();pollBalances();setInterval(pollBalances,4000);connect();

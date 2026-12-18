@@ -56,4 +56,12 @@ test('escrow lifecycle', async () => {
   await write(client, 'cancel', [3n]);
   await fails(worker, 'submit', [3n, 'too late']);
   assert.equal(await pub.readContract({ address, abi, functionName: 'jobCount' }), 4n);
+
+  // claim race: two workers claim the same job, both txs are mined (explicit gas skips estimateGas), only the first wins
+  await write(client, 'postJob', ['race', verifier.address], parseEther('1'));
+  const claimWithGas = (account) => as(account).writeContract({ address, abi, functionName: 'claim', args: [4n], chain, gas: 150_000n }).then((hash) => pub.waitForTransactionReceipt({ hash }));
+  assert.equal((await claimWithGas(worker)).status, 'success');
+  assert.equal((await claimWithGas(stranger)).status, 'reverted');
+  await assert.rejects(() => pub.simulateContract({ address, abi, functionName: 'claim', args: [4n], account: stranger }), /not open/);
+  assert.equal((await pub.readContract({ address, abi, functionName: 'jobs', args: [4n] }))[2], worker.address);
 });

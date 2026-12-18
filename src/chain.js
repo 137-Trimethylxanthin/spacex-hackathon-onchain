@@ -26,10 +26,11 @@ function key(name) {
   return privateKeyToAccount(k);
 }
 
-// One wallet per agent role.
+// One wallet per agent: client, three racing workers, verifier.
+const KEYS = { client: 'CLIENT_KEY', w1: 'WORKER_KEY', w2: 'WORKER2_KEY', w3: 'WORKER3_KEY', verifier: 'VERIFIER_KEY' };
 export const wallets = Object.fromEntries(
-  ['client', 'worker', 'verifier'].map((role) => {
-    const account = key(`${role.toUpperCase()}_KEY`);
+  Object.entries(KEYS).map(([role, name]) => {
+    const account = key(name);
     return [role, { account, client: createWalletClient({ account, chain, transport: transport() }) }];
   }),
 );

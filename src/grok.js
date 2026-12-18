@@ -3,11 +3,11 @@
 import * as cli from './grok-cli.js';
 const API = process.env.XAI_BASE_URL || 'https://api.x.ai/v1';
 
-async function chat(messages, tools) {
+async function chat(messages, tools, model = process.env.XAI_MODEL || 'grok-4.7') {
   const res = await fetch(`${API}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.XAI_API_KEY}` },
-    body: JSON.stringify({ model: process.env.XAI_MODEL || 'grok-4.7', messages, tools, tool_choice: 'auto' }),
+    body: JSON.stringify({ model, messages, tools, tool_choice: 'auto' }),
     signal: AbortSignal.timeout(240_000),
   });
   if (!res.ok) throw new Error(`xAI ${res.status}: ${(await res.text()).slice(0, 300)}`);
@@ -18,7 +18,7 @@ async function chat(messages, tools) {
  * Runs one agent until it stops calling tools.
  * tools: { name: { description, parameters, run: async (args) => result } }
  */
-export async function runAgent({ role, system, task, tools, emit, maxTurns = 12 }) {
+export async function runAgent({ role, system, task, tools, emit, model, maxTurns = 12 }) {
   if (!process.env.XAI_API_KEY) return cli.runAgent({ role, system, task, tools, emit });
   const schema = Object.entries(tools).map(([name, t]) => ({
     type: 'function',
@@ -27,7 +27,7 @@ export async function runAgent({ role, system, task, tools, emit, maxTurns = 12 
   const messages = [{ role: 'system', content: system }, { role: 'user', content: task }];
   for (let turn = 0; turn < maxTurns; turn++) {
     emit({ type: 'thinking', agent: role, on: true });
-    const msg = await chat(messages, schema).finally(() => emit({ type: 'thinking', agent: role, on: false }));
+    const msg = await chat(messages, schema, model).finally(() => emit({ type: 'thinking', agent: role, on: false }));
     messages.push(msg);
     if (msg.content) emit({ type: 'log', agent: role, text: msg.content });
     if (!msg.tool_calls?.length) return msg.content;

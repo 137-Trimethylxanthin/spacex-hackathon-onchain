@@ -11,6 +11,7 @@
     "compile": "node src/compile.js",
     "wallets": "node scripts/wallets.js",
     "deploy": "node scripts/deploy.js",
+    "fund": "node scripts/fund-workers.js",
     "start": "node src/server.js"
   },
   "keywords": [],
