@@ -1,129 +1,296 @@
 <!doctype html>
+<!--
+  Bounty Board live page. Talks to src/server.js: GET /config, GET /balances, GET /events (SSE), POST /run.
+
+  Demo mode (for rehearsing and recording, spends nothing):
+    /?demo          replays a canned run client-side that ends with the worker paid
+    /?demo=refund   same run, but the verifier rejects and the client is refunded
+  In demo mode the page never opens /events and never POSTs /run; "Post job" (or Cmd/Ctrl+Enter)
+  restarts the canned run, and it also starts on its own after a second.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Bounty Board</title>
 <style>
-:root{--bg:#0b0b0d;--panel:#141417;--panel2:#1b1b20;--line:#2a2a31;--text:#f2f2f4;--dim:#9a9aa5;--red:#E84142;--green:#3ecf8e;--amber:#f5b84a}
-*{box-sizing:border-box;margin:0}
+:root{
+  --bg:#09090b;--surface:#131316;--raised:#1b1b1f;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+  --text:#f5f5f7;--text2:#a1a1a6;--text3:#8e8e93;
+  --red:#E84142;--red-ink:#ff6b6c;--green:#30d158;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,system-ui,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);       /* exponential ease-out */
+  --fly:cubic-bezier(.32,.72,0,1);        /* Apple sheet curve, critically damped feel */
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:var(--bg);color:var(--text);font:16px/1.45 "Segoe UI","Helvetica Neue",ui-sans-serif,sans-serif;display:flex;flex-direction:column;padding:14px 20px;gap:12px;overflow:hidden}
-.mono{font-family:ui-monospace,"JetBrains Mono","Cascadia Code",Menlo,monospace}
-a{color:inherit;text-decoration:none}a:hover{color:var(--red)}
-header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-h1{font-size:26px;letter-spacing:-.01em}h1 b{color:var(--red)}
-.tag{color:var(--dim);font-size:15px;flex:1;min-width:200px}
-.badge{border:1px solid var(--red);color:var(--red);border-radius:99px;padding:3px 12px;font-size:13px;font-weight:600}
-.addr{font-size:13px;color:var(--dim)}
+body{background:var(--bg);color:var(--text);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;gap:18px;padding:26px 36px 22px;overflow:hidden}
+::selection{background:rgba(232,65,66,.4);color:#fff}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--text);outline-offset:3px;border-radius:8px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+svg.i{width:12px;height:12px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
+
+/* header */
+header{display:flex;align-items:baseline;gap:20px}
+h1{font-size:26px;line-height:1.1;font-weight:700;letter-spacing:-.022em}
+.tag{color:var(--text2);font-size:17px;letter-spacing:-.01em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.net{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--text2);white-space:nowrap}
+.net::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--text3)}
+.net.on::before{background:var(--red)}
+.contract{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--text2);white-space:nowrap;transition:color .2s}
+.contract[href]:hover{color:var(--text)}
+
+/* composer */
 form{display:flex;gap:12px}
-textarea{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);font:inherit;font-size:18px;padding:10px 14px;resize:none;height:56px}
-textarea:focus{outline:2px solid var(--red);border-color:transparent}
-button{background:var(--red);color:#fff;border:0;border-radius:10px;font:inherit;font-size:18px;font-weight:700;padding:0 28px;cursor:pointer}
-button:disabled{background:var(--panel2);color:var(--dim);cursor:not-allowed}
-button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.col{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0}
-.col.think{border-color:var(--red)}
-.ch{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.role{font-weight:800;letter-spacing:.12em;font-size:15px;color:var(--red)}
-.bal{margin-left:auto;font-size:20px;font-weight:700}.bal small{color:var(--dim);font-size:12px;font-weight:400}
-.feed{flex:1;min-height:0;overflow-y:auto;padding:10px 14px;display:flex;flex-direction:column;gap:7px}
-.msg{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
-.tool{font-size:13px;color:var(--amber);overflow-wrap:anywhere}
-.txl{font-size:13px;color:var(--green)}
-.dots{color:var(--red);font-size:13px;display:none}.col.think .dots{display:inline}
-.col.think .dots::after{content:"thinking";animation:p 1s infinite}
-@keyframes p{50%{opacity:.3}}
-.track{display:flex;align-items:center;gap:8px}
-.step{flex:1;text-align:center;padding:8px;border-radius:8px;border:1px solid var(--line);color:var(--dim);font-weight:600;background:var(--panel)}
-.step.done{color:var(--text);border-color:#555}
-.step.cur{background:var(--red);border-color:var(--red);color:#fff}
-.step.cur.ok{background:var(--green);border-color:var(--green);color:#06150e}
-.step.cur.bad{background:var(--amber);border-color:var(--amber);color:#1a1100}
-.arrow{color:var(--dim)}
-#res{display:none;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--green);border-radius:10px;padding:10px 16px;max-height:24vh;overflow:auto}
-#res.no{border-left-color:var(--amber)}
-#res h2{font-size:13px;letter-spacing:.1em;color:var(--dim);margin-bottom:4px}
-#resText{font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
-#resWhy{color:var(--dim);margin-top:6px}#resPaid{font-weight:700;margin-top:6px;color:var(--green)}#res.no #resPaid{color:var(--amber)}
-#err{display:none;color:#fff;background:#8b1d1e;border-radius:8px;padding:8px 14px}
-#txs{display:flex;gap:8px;flex-wrap:wrap;min-height:32px;align-items:center}
-.chip{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px}
-.chip:hover{border-color:var(--red)}
-#sys{color:var(--dim);font-size:13px;margin-left:auto;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:900px){body{overflow:auto}main{grid-template-columns:1fr}.col{min-height:220px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+input{flex:1;min-width:0;height:60px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  color:var(--text);font:inherit;font-size:20px;letter-spacing:-.01em;padding:0 22px;caret-color:var(--red);transition:border-color .2s}
+input::placeholder{color:var(--text3)}
+input:focus{outline:none;border-color:var(--line2)}
+input:focus-visible{outline:none}
+button{height:60px;padding:0 30px;border:0;border-radius:var(--r);background:var(--red);color:#fff;font:inherit;font-size:19px;font-weight:700;
+  letter-spacing:-.01em;cursor:pointer;display:inline-flex;align-items:center;gap:10px;transition:transform .12s var(--ease),opacity .2s}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{cursor:default;opacity:.55}
+button .spin{display:none;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .9s linear infinite}
+button:disabled .spin{display:block}
+@keyframes spin{to{transform:rotate(1turn)}}
+
+#err{display:none;background:#2a1213;border:1px solid rgba(232,65,66,.45);color:#ffd9d9;border-radius:12px;padding:12px 18px;font-size:16px}
+#err.show{display:block}
+.slot-err{min-height:0}
+
+/* stage */
+body>*{flex:none}
+#stage{flex:1 1 0;position:relative;display:grid;grid-template-columns:minmax(0,1fr) 220px minmax(0,1fr) minmax(0,1fr);gap:18px;min-height:0}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ch{height:118px;flex:none;padding:18px 22px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;column-gap:12px}
+.who{display:flex;align-items:center;gap:12px}
+.role{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.think{display:inline-flex;gap:4px;opacity:0;transition:opacity .25s}
+.col.thinking .think{opacity:1}
+.think i{width:6px;height:6px;border-radius:50%;background:var(--red)}
+/* pulses only while the agent is actually waiting on Grok (live 'thinking' events) */
+.col.thinking .think i{animation:pulse 1.2s var(--ease) infinite}
+.col.thinking .think i:nth-child(2){animation-delay:.15s}.col.thinking .think i:nth-child(3){animation-delay:.3s}
+@keyframes pulse{0%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+.addr{grid-column:1;align-self:end;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text3);justify-self:start;transition:color .2s}
+.addr[href]:hover{color:var(--text)}
+.bal{grid-column:2;grid-row:1/3;align-self:end;text-align:right;line-height:1}
+.bal .n{display:block;font-size:30px;font-weight:600;letter-spacing:-.03em;transform-origin:right center}
+.bal .u{display:block;font-size:12px;color:var(--text3);margin-top:6px;letter-spacing:.04em}
+.bal .n.bump{animation:bump .7s var(--ease)}
+@keyframes bump{30%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+.feed{flex:1;min-height:0;overflow-y:auto;padding:16px 22px 22px;display:flex;flex-direction:column;gap:12px;
+  mask-image:linear-gradient(to bottom,transparent 0,#000 14px);scrollbar-width:none}
+.feed::-webkit-scrollbar{display:none}
+.empty{color:var(--text3);font-size:15px;margin:auto 0}
+.feed .empty:not(:only-child){display:none}
+.msg{font-size:17px;line-height:1.5;letter-spacing:-.005em;white-space:pre-wrap;overflow-wrap:anywhere}
+.tool{font-size:13.5px;line-height:1.5;color:var(--text3);overflow-wrap:anywhere}
+.tool b{font-weight:500;color:var(--text2);margin-right:8px}
+.txl{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;font-size:13.5px;color:var(--text);background:var(--raised);
+  border:1px solid var(--line);border-radius:99px;padding:7px 14px 7px 12px;transition:border-color .2s}
+.txl::before,.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red)}
+a.txl:hover,a.chip:hover{border-color:var(--line2)}
+.txl .h{color:var(--text3)}
+.enter{animation:enter .42s var(--ease) both}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}}
+
+/* escrow column */
+.escrow{display:flex;flex-direction:column;gap:18px;min-height:0}
+.vault{height:118px;flex:none;position:relative;border-radius:18px;border:1px solid var(--line);background:var(--surface);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+.vault::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:1px solid var(--red);opacity:0;transition:opacity .5s var(--ease)}
+.vault.held::after{opacity:.7}
+.vault h2{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text2)}
+.vault .seat{width:128px;height:38px;border-radius:99px;border:1px dashed var(--line2);display:grid;place-items:center;font-size:13px;color:var(--text3)}
+.vault.held .seat{color:transparent}
+
+.track{list-style:none;display:flex;flex-direction:column;padding:6px 4px 0 18px}
+.step{position:relative;display:flex;align-items:center;gap:14px;height:52px;font-size:17px;font-weight:500;color:var(--text3);letter-spacing:-.01em}
+.step::before{content:"";width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line2);background:var(--bg);flex:none;position:relative;z-index:1;transition:transform .4s var(--ease)}
+.step:not(:last-child)::after{content:"";position:absolute;left:5px;top:31px;width:1px;height:42px;background:var(--line)}
+.step .fill{position:absolute;left:5px;top:31px;width:1px;height:42px;background:var(--text2);transform-origin:top;transform:scaleY(0);transition:transform .6s var(--ease)}
+.step.done{color:var(--text2)}
+.step.done::before{background:var(--text2);border-color:var(--text2)}
+.step.done .fill{transform:scaleY(1)}
+.step.cur{color:var(--text)}
+.step.cur::before{background:var(--red);border-color:var(--red);transform:scale(1.3)}
+.step.cur.ok{color:var(--green)}.step.cur.ok::before{background:var(--green);border-color:var(--green)}
+.step.cur.bad::before{background:var(--text);border-color:var(--text)}
+
+/* the bounty token */
+#token{position:absolute;left:0;top:0;z-index:5;pointer-events:none;height:38px;padding:0 16px;border-radius:99px;background:var(--red);color:#fff;
+  display:flex;align-items:center;gap:6px;font-size:19px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;
+  box-shadow:0 12px 24px -8px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.45);opacity:0;will-change:transform}
+#token small{font-size:19px;font-weight:700}
+#token.fly{transition:transform .95s var(--fly),opacity .35s var(--ease)}
+
+/* result */
+#res{display:none;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 24px;max-height:24vh;overflow:auto;gap:24px;grid-template-columns:minmax(0,1fr) auto}
+#res.show{display:grid}
+#res h2{font-size:20px;font-weight:600;letter-spacing:-.02em;margin-bottom:6px}
+#resText{font-size:17px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+#resWhy{color:var(--text2);margin-top:8px;font-size:15px}
+#resPaid{align-self:start;display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;white-space:nowrap;color:var(--green)}
+#resPaid::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+#res.no #resPaid{color:var(--text)}
+
+/* footer */
+footer{display:flex;align-items:center;gap:10px;min-height:32px;overflow:hidden}
+footer h2{font-size:14px;font-weight:600;color:var(--text2);margin-right:4px;white-space:nowrap}
+#txs{display:flex;gap:8px;flex-wrap:nowrap;overflow:hidden}
+.chip{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:7px 14px 7px 12px;transition:border-color .2s}
+.chip .h{color:var(--text3)}
+#sys{color:var(--text3);font-size:14px;margin-left:auto;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* projector: lay out at 1440 css px and scale up on bigger screens so it reads from the back of the room */
+@media(min-width:1600px){body{zoom:1.3333;height:calc(100vh / 1.3333)}}
+@media(max-width:1000px){
+  body{overflow:auto;height:auto}
+  #stage{grid-template-columns:1fr}
+  .col{min-height:300px}
+  .track{flex-direction:row;gap:18px;flex-wrap:wrap}
+  .step:not(:last-child)::after,.step .fill{display:none}
+  #token{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:0s!important}
+  #token.fly{transition:opacity .25s linear!important}
+}
 </style>
 </head>
 <body>
 <header>
-  <h1>Bounty<b>Board</b></h1>
-  <span class="tag">Grok agents hire, verify and pay each other on Avalanche</span>
-  <span class="badge" id="net">connecting…</span>
-  <a class="addr mono" id="contract" target="_blank" rel="noopener"></a>
+  <h1>Bounty Board</h1>
+  <span class="tag">Three Grok agents hire, verify and pay each other through escrow on Avalanche</span>
+  <span class="net" id="net">Connecting</span>
+  <a class="contract mono" id="contract" target="_blank" rel="noopener"></a>
 </header>
 <form id="f">
-  <textarea id="req" maxlength="1000" aria-label="Job request" placeholder="Find the 3 next crypto meetups in Vienna with date and link"></textarea>
-  <button id="go" type="submit">Post job</button>
+  <input id="req" maxlength="1000" autocomplete="off" aria-label="Job request" placeholder="Find the 3 next crypto meetups in Vienna with date and link">
+  <button id="go" type="submit"><span class="spin" aria-hidden="true"></span><span id="goLabel">Post job</span></button>
 </form>
 <div id="err" role="alert"></div>
-<main id="cols"></main>
-<div class="track" id="track" aria-label="Job status"></div>
-<div id="res" aria-live="polite">
-  <h2>RESULT</h2><div id="resText"></div><div id="resWhy"></div><div id="resPaid"></div>
-</div>
-<div id="txs"><span id="sys"></span></div>
+<main id="stage">
+  <section class="escrow" id="escrowCol" aria-label="Escrow">
+    <div class="vault" id="vault"><h2>Escrow</h2><div class="seat" id="seat">Empty</div></div>
+    <ol class="track" id="track" aria-label="Job status"></ol>
+  </section>
+  <div id="token" aria-hidden="true"><span id="tokAmt">0.01</span><small>AVAX</small></div>
+</main>
+<section id="res" aria-live="polite">
+  <div><h2>Result</h2><div id="resText"></div><div id="resWhy"></div></div>
+  <div id="resPaid"></div>
+</section>
+<footer><h2>Onchain</h2><div id="txs"></div><span id="sys"></span></footer>
 <script>
 const ROLES=['client','worker','verifier'];
+const NAMES={client:'Client',worker:'Worker',verifier:'Verifier'};
+const IDLE={client:'Turns the request into a job and locks the bounty.',worker:'Claims open jobs and does the research.',verifier:'Checks the result, then pays or refunds.'};
 const STEPS=['Open','Claimed','Submitted','Paid'];
+const DEMO=new URLSearchParams(location.search).has('demo');
 const $=id=>document.getElementById(id);
 const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
 const short=a=>a&&a.length>12?a.slice(0,6)+'…'+a.slice(-4):a||'';
-const safeUrl=u=>/^https?:\/\//.test(u||'')?u:null;
-let cfg=null,jobId=null,running=false;
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:null;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const SVGNS='http://www.w3.org/2000/svg';
+function icon(d){const s=document.createElementNS(SVGNS,'svg');s.setAttribute('viewBox','0 0 12 12');s.setAttribute('class','i');s.setAttribute('aria-hidden','true');const p=document.createElementNS(SVGNS,'path');p.setAttribute('d',d);s.append(p);return s}
+const ARROW_OUT='M4 3h5v5M9 3 3 9';
+
+let cfg=null,jobId=null,running=false,status=null;
+// The server replays the whole run on every (re)connect. Events in that burst render without motion.
+let burstUntil=0;
+const live=()=>{const now=performance.now();if(now<burstUntil){burstUntil=Math.max(burstUntil,now+150);return false}return !reduced.matches};
 const cols={};
 
-// build columns
+// columns: Client | Escrow | Worker | Verifier
 ROLES.forEach(r=>{
-  const c=el('section','col'),h=el('div','ch');
+  const c=el('section','col');c.setAttribute('aria-label',NAMES[r]+' agent');
+  const h=el('div','ch'),who=el('div','who'),th=el('span','think');th.setAttribute('aria-hidden','true');th.append(el('i'),el('i'),el('i'));
+  who.append(el('span','role',NAMES[r]),th);
   const addr=el('a','mono addr');addr.target='_blank';addr.rel='noopener';
-  const bal=el('span','bal mono'),balNum=el('span','','–');
-  bal.textContent='';bal.append(balNum,el('small','',' AVAX'));
-  h.append(el('span','role',r.toUpperCase()),addr,el('span','dots'),bal);
+  const bal=el('div','bal'),n=el('span','n mono','–');bal.append(n,el('span','u','AVAX'));
+  h.append(who,bal,addr);
   const feed=el('div','feed');feed.setAttribute('aria-live','polite');
-  c.append(h,feed);$('cols').append(c);
-  cols[r]={c,feed,addr,balNum};
+  c.append(h,feed);
+  if(r==='client')$('stage').insertBefore(c,$('escrowCol'));else $('stage').insertBefore(c,$('token'));
+  cols[r]={c,feed,addr,n,shown:null};
 });
 
-// build track
+/* ---------- status track ---------- */
 function buildTrack(last){
   const t=$('track');t.textContent='';
-  const names=[...STEPS];if(last==='Refunded')names[3]='Refunded';
-  names.forEach((n,i)=>{if(i)t.append(el('span','arrow','→'));const s=el('div','step',n);s.dataset.n=n;t.append(s)});
+  STEPS.forEach((n,i)=>{const s=el('li','step',i===3&&last==='Refunded'?'Refunded':n);s.prepend(el('span','fill'));t.append(s)});
 }
 function setStatus(st){
   if(!STEPS.includes(st)&&st!=='Refunded')return;
-  buildTrack(st);
-  const names=[...$('track').querySelectorAll('.step')];
+  status=st;buildTrack(st);
   const idx=st==='Refunded'?3:STEPS.indexOf(st);
-  names.forEach((s,i)=>{if(i<idx)s.classList.add('done');if(i===idx){s.classList.add('cur');if(st==='Paid')s.classList.add('ok');if(st==='Refunded')s.classList.add('bad')}});
+  [...$('track').children].forEach((s,i)=>{if(i<idx)s.classList.add('done');if(i===idx){s.classList.add('cur');if(st==='Paid')s.classList.add('ok');if(st==='Refunded')s.classList.add('bad')}});
+  moveMoney(st);
 }
-function reset(){
-  ROLES.forEach(r=>{cols[r].feed.textContent='';cols[r].c.classList.remove('think')});
-  document.querySelectorAll('#txs .chip').forEach(n=>n.remove());
-  $('res').style.display='none';$('err').style.display='none';$('sys').textContent='';
-  buildTrack();jobId=null;
-}
-function setRunning(v){running=v;$('go').disabled=v;$('go').textContent=v?'Running…':'Post job'}
 
+/* ---------- the bounty token: client -> escrow -> worker (or back) ---------- */
+let tokTimers=[];
+function anchorPoint(where){
+  const sr=$('stage').getBoundingClientRect(),z=parseFloat(getComputedStyle(document.body).zoom)||1;
+  if(where==='escrow'){const r=$('seat').getBoundingClientRect();return {x:(r.left+r.width/2-sr.left)/z,y:(r.top+r.height/2-sr.top)/z}}
+  // on an agent the bounty leaves from, and lands in, its balance figure
+  const r=cols[where].n.getBoundingClientRect();return {x:(r.left+r.width/2-sr.left)/z,y:(r.top+r.height/2-sr.top)/z};
+}
+function setTok(where,{scale=1,opacity=1,animate=true}={}){
+  const t=$('token'),p=anchorPoint(where);
+  t.classList.toggle('fly',animate);
+  t.style.transform=`translate(${p.x-t.offsetWidth/2}px,${p.y-t.offsetHeight/2}px) scale(${scale})`;
+  t.style.opacity=opacity;t.dataset.at=where;
+}
+function later(ms,fn){tokTimers.push(setTimeout(fn,ms))}
+function moveMoney(st){
+  tokTimers.forEach(clearTimeout);tokTimers=[];
+  const anim=live(),held=st==='Open'||st==='Claimed'||st==='Submitted';
+  $('vault').classList.toggle('held',held);
+  if(held){
+    if(anim&&$('token').dataset.at!=='escrow'){
+      // appear on the client, then travel into escrow
+      setTok('client',{scale:.6,opacity:0,animate:false});$('token').offsetWidth;
+      setTok('client',{scale:1});later(380,()=>setTok('escrow'));
+    }else setTok('escrow',{animate:anim});
+  }else if(st==='Paid'||st==='Refunded'){
+    const to=st==='Paid'?'worker':'client';
+    if(!anim){setTok(to,{opacity:0,animate:false});return}
+    if($('token').dataset.at!=='escrow')setTok('escrow',{animate:false});
+    $('token').offsetWidth;setTok(to);
+    // settle, then get absorbed into the balance
+    later(850,()=>{setTok(to,{scale:.5,opacity:0});const n=cols[to].n;n.classList.remove('bump');n.offsetWidth;n.classList.add('bump')});
+  }else setTok('client',{opacity:0,animate:false});
+}
+function hideToken(){tokTimers.forEach(clearTimeout);tokTimers=[];setTok('client',{opacity:0,animate:false});$('vault').classList.remove('held')}
+
+/* ---------- feeds ---------- */
+function idle(r){cols[r].feed.append(el('p','empty',IDLE[r]))}
+function reset(){
+  ROLES.forEach(r=>{cols[r].feed.textContent='';idle(r);cols[r].c.classList.remove('thinking')});
+  $('txs').textContent='';$('res').classList.remove('show');$('err').classList.remove('show');$('sys').textContent='';
+  buildTrack();jobId=null;status=null;hideToken();
+}
+function setRunning(v){running=v;$('go').disabled=v;$('goLabel').textContent=v?'Running':'Post job'}
 function add(agent,node){
   const col=cols[agent];if(!col)return;
-  const f=col.feed,stick=f.scrollTop+f.clientHeight>=f.scrollHeight-40;
-  f.append(node);if(stick||true)f.scrollTop=f.scrollHeight;
+  if(live())node.classList.add('enter');
+  col.feed.append(node);col.feed.scrollTop=col.feed.scrollHeight;
 }
-function link(node,url){const u=safeUrl(url);if(!u)return node;const a=el('a',node.className);a.href=u;a.target='_blank';a.rel='noopener';a.append(...node.childNodes);return a}
-function argsStr(a){try{const s=JSON.stringify(a);return s.length>160?s.slice(0,160)+'…':s}catch{return''}}
+function linkify(node,url){const u=safeUrl(url);if(!u)return node;const a=el('a',node.className);a.href=u;a.target='_blank';a.rel='noopener';a.append(...node.childNodes);return a}
+function argsStr(a){try{const s=JSON.stringify(a);return !s||s==='{}'?'':s.length>160?s.slice(0,160)+'…':s}catch{return''}}
+function txNode(cls,e){const n=el('span',cls);n.append(el('span','',String(e.action||'tx')),el('span','h mono',short(e.hash)),icon(ARROW_OUT));return linkify(n,e.url)}
 
 function handle(e){
   switch(e.type){
@@ -134,66 +301,137 @@ function handle(e){
     }else add(e.agent,el('div','msg',e.text));
     break;
   case 'thinking':
-    cols[e.agent]&&cols[e.agent].c.classList.toggle('think',!!e.on);break;
-  case 'tool':
-    add(e.agent,el('div','tool mono','→ '+e.name+'('+argsStr(e.args)+')'));break;
+    cols[e.agent]&&cols[e.agent].c.classList.toggle('thinking',!!e.on);break;
+  case 'tool':{
+    const n=el('div','tool mono');n.append(el('b','',String(e.name)),el('span','',argsStr(e.args)));
+    add(e.agent,n);break}
   case 'tx':{
-    add(e.agent,link(el('div','txl mono',e.action+' · '+short(e.hash)+' ↗'),e.url));
-    const chip=link(el('span','chip mono',e.action+' · '+short(e.hash)+'  ↗'),e.url);
-    if(chip.tagName==='A')chip.className='chip mono';
-    $('txs').insertBefore(chip,$('sys'));break}
+    add(e.agent,txNode('txl',e));
+    const chip=txNode('chip',e);if(live())chip.classList.add('enter');
+    $('txs').append(chip);break}
   case 'status':
-    if(e.status==='Open'&&jobId!==e.jobId){$('res').style.display='none';jobId=e.jobId}
+    if(e.status==='Open'&&jobId!==e.jobId){$('res').classList.remove('show');jobId=e.jobId}
     setStatus(e.status);break;
   case 'result':
     $('resText').textContent=e.result||'';
     $('resWhy').textContent=e.reason?'Verifier: '+e.reason:'';
-    $('resPaid').textContent=e.paid?'Worker paid '+(cfg&&cfg.bounty||'')+' AVAX':'Client refunded';
-    $('res').classList.toggle('no',!e.paid);$('res').style.display='block';break;
-  case 'done':setRunning(false);ROLES.forEach(r=>cols[r].c.classList.remove('think'));break;
+    $('resPaid').textContent=e.paid?'Worker paid '+((cfg&&cfg.bounty)||'')+' AVAX':'Client refunded';
+    $('res').classList.toggle('no',!e.paid);$('res').classList.add('show');
+    if(live())$('res').classList.add('enter');else $('res').classList.remove('enter');
+    break;
+  case 'done':setRunning(false);ROLES.forEach(r=>cols[r].c.classList.remove('thinking'));break;
   case 'error':
-    $('err').textContent=e.text;$('err').style.display='block';setRunning(false);break;
+    $('err').textContent=e.text;$('err').classList.add('show');setRunning(false);break;
   }
 }
 
-function connect(){
-  const es=new EventSource('/events');
-  // server replays the current run on every (re)connect, so start clean
-  es.onopen=()=>{reset();setRunning(false)};
-  es.onmessage=m=>{try{handle(JSON.parse(m.data))}catch(x){console.error(x)}};
+/* ---------- balances, ticking ---------- */
+function showBal(r,v){
+  const col=cols[r],to=Number(v);
+  if(!isFinite(to)){col.n.textContent=String(v);return}
+  const from=col.shown;col.shown=to;
+  if(from==null||from===to||reduced.matches){col.n.textContent=to.toFixed(4);return}
+  const t0=performance.now(),d=900;
+  const step=now=>{const k=Math.min(1,(now-t0)/d),e=1-Math.pow(1-k,4);if(col.shown!==to)return;
+    col.n.textContent=(from+(to-from)*e).toFixed(4);if(k<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
 }
+function showConfig(c){
+  cfg=c;
+  $('net').textContent=cfg.network+(cfg.chainId?' · '+cfg.chainId:'');$('net').classList.add('on');
+  $('tokAmt').textContent=cfg.bounty||'';
+  const a=$('contract');a.textContent='';
+  if(cfg.contract){a.append(el('span','','Contract '+short(cfg.contract)),icon(ARROW_OUT));const u=safeUrl(cfg.contractUrl);if(u)a.href=u}
+  else a.textContent='Contract not deployed';
+  ROLES.forEach(r=>{const ag=cfg.agents&&cfg.agents[r];if(!ag)return;const ad=cols[r].addr;ad.textContent='';ad.append(el('span','',short(ag.address)),icon(ARROW_OUT));
+    const u=safeUrl(ag.url);if(u)ad.href=u});
+  requestAnimationFrame(()=>{if(status)moveMoneyStatic()});
+}
+function moveMoneyStatic(){const b=burstUntil;burstUntil=performance.now()+150;moveMoney(status);burstUntil=b}
 
+/* ---------- live server ---------- */
 async function loadConfig(){
-  try{
-    cfg=await (await fetch('/config')).json();
-    $('net').textContent=cfg.network+(cfg.chainId?' · '+cfg.chainId:'');
-    const c=$('contract');
-    if(cfg.contract){c.textContent='Contract '+short(cfg.contract);const u=safeUrl(cfg.contractUrl);if(u){c.href=u}}
-    else{c.textContent='contract not deployed'}
-    ROLES.forEach(r=>{const a=cfg.agents&&cfg.agents[r];if(!a)return;
-      cols[r].addr.textContent=short(a.address);const u=safeUrl(a.url);if(u)cols[r].addr.href=u});
-  }catch{$('net').textContent='offline'}
+  try{showConfig(await (await fetch('/config')).json())}catch{$('net').textContent='Offline';$('net').classList.remove('on')}
 }
 async function pollBalances(){
-  try{
-    const b=await (await fetch('/balances')).json();
-    ROLES.forEach(r=>{if(b[r]!=null){const n=Number(b[r]);cols[r].balNum.textContent=isFinite(n)?n.toFixed(4):String(b[r])}});
-  }catch{}
+  try{const b=await (await fetch('/balances')).json();ROLES.forEach(r=>{if(b[r]!=null)showBal(r,b[r])})}catch{}
 }
-
-$('f').addEventListener('submit',async ev=>{
-  ev.preventDefault();
-  const request=$('req').value.trim()||$('req').placeholder;
-  $('err').style.display='none';setRunning(true);
+function connect(){
+  const es=new EventSource('/events');
+  es.onopen=()=>{reset();setRunning(false);burstUntil=performance.now()+400};
+  es.onmessage=m=>{try{handle(JSON.parse(m.data))}catch(x){console.error(x)}};
+}
+async function postJob(request){
+  $('err').classList.remove('show');setRunning(true);
   try{
     const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request})});
-    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(r.status===409?'A job is already running':(j.error||'HTTP '+r.status))}
-  }catch(x){$('err').textContent=x.message;$('err').style.display='block';setRunning(false)}
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(r.status===409?'A job is already running. Wait for it to finish.':(j.error||'HTTP '+r.status))}
+  }catch(x){$('err').textContent=x.message;$('err').classList.add('show');setRunning(false)}
+}
+
+/* ---------- ?demo: canned run, client-side only ---------- */
+const demo={timers:[],bal:{client:0.44,worker:0.02,verifier:0.02}};
+function demoRun(request){
+  demo.timers.forEach(clearTimeout);demo.timers=[];
+  const refund=new URLSearchParams(location.search).get('demo')==='refund';
+  const tx=(agent,action)=>{const h='0x'+[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');return {type:'tx',agent,action,hash:h,url:'https://testnet.snowtrace.io/tx/'+h}};
+  const think=(agent,ms)=>[[0,{type:'thinking',agent,on:true}],[ms,{type:'thinking',agent,on:false}]];
+  const S=[
+    [0,{type:'log',agent:'system',text:'Request: '+request}],
+    ...think('client',1400),
+    [200,{type:'log',agent:'client',text:"I'll post a precise job spec for the three upcoming Vienna crypto meetups."}],
+    [500,{type:'tool',agent:'client',name:'post_job',args:{spec:'Find the 3 soonest upcoming crypto/blockchain meetups in Vienna, Austria. For each return: name, date (YYYY-MM-DD), venue, and a working event URL.'}}],
+    [900,tx('client','postJob')],
+    [200,{type:'status',jobId:1,status:'Open'},()=>{demo.bal.client-=0.01}],
+    [1200,{type:'log',agent:'client',text:'Posted the job with date and link requirements. 0.01 AVAX is locked in escrow.'}],
+    ...think('worker',1200),
+    [200,{type:'tool',agent:'worker',name:'list_open_jobs',args:{}}],
+    [700,{type:'tool',agent:'worker',name:'claim_job',args:{jobId:1}}],
+    [900,tx('worker','claim')],
+    [200,{type:'status',jobId:1,status:'Claimed'}],
+    ...think('worker',1500),
+    [200,{type:'tool',agent:'worker',name:'web_search',args:{query:'upcoming crypto blockchain meetups Vienna Austria January 2027 Meetup Luma'}}],
+    [1200,{type:'tool',agent:'worker',name:'fetch_url',args:{url:'https://bitcoinonly.events/tag/vienna'}}],
+    [1200,{type:'tool',agent:'worker',name:'fetch_url',args:{url:'https://lu.ma/vienna-crypto'}}],
+    ...think('worker',1300),
+    [200,{type:'log',agent:'worker',text:'Found three upcoming events with public listings. Submitting the result.'}],
+    [700,tx('worker','submit')],
+    [200,{type:'status',jobId:1,status:'Submitted'}],
+    ...think('verifier',1500),
+    [200,{type:'tool',agent:'verifier',name:'fetch_url',args:{url:'https://bitcoinonly.events/einundzwanzig-wien-bitcoin-meetup-2701/'}}],
+    [1100,{type:'tool',agent:'verifier',name:'fetch_url',args:{url:'https://lu.ma/vienna-crypto'}}],
+    ...think('verifier',1300),
+    [200,{type:'log',agent:'verifier',text:refund?'The second link points to a past event. The spec asked for upcoming events only, so I am rejecting.':'All three links load and match the names and dates. Approving.'}],
+    [800,tx('verifier',refund?'reject':'approve')],
+    [200,{type:'status',jobId:1,status:refund?'Refunded':'Paid'},()=>{if(refund)demo.bal.client+=0.01;else demo.bal.worker+=0.01}],
+    [400,{type:'result',jobId:1,paid:!refund,
+      result:'1. Einundzwanzig Wien Bitcoin Meetup, 2027-01-07, Metalab, bitcoinonly.events/einundzwanzig-wien-bitcoin-meetup-2701\n2. Vienna Blockchain Society, 2027-01-14, Talent Garden, lu.ma/vienna-crypto\n3. Ethereum Vienna, 2027-01-21, Sektor5, meetup.com/ethereum-vienna',
+      reason:refund?'Event 2 took place on 2026-11-14, before the completion date.':'Three upcoming Vienna events, each with a working public listing that matches name and date.'}],
+    [600,{type:'done'}],
+  ];
+  let t=0;
+  for(const [d,ev,fx] of S){t+=d;demo.timers.push(setTimeout(()=>{if(fx){fx();demoBalances()}handle(ev)},t))}
+}
+function demoBalances(){ROLES.forEach(r=>showBal(r,demo.bal[r]))}
+
+/* ---------- wiring ---------- */
+$('f').addEventListener('submit',ev=>{
+  ev.preventDefault();if(running)return;
+  const request=$('req').value.trim()||$('req').placeholder;
+  DEMO?demoRun(request):postJob(request);
 });
 $('req').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))$('f').requestSubmit()});
+addEventListener('resize',()=>{if(status)moveMoneyStatic()});
 
-buildTrack();
-loadConfig();pollBalances();setInterval(pollBalances,4000);connect();
+reset();
+if(DEMO){
+  showConfig({network:'Avalanche Fuji',chainId:43113,bounty:'0.01',contract:'0xe4e8bd601cb1ae01c476c06cf958c691b3c599bf',
+    contractUrl:'https://testnet.snowtrace.io/address/0xe4e8bd601cb1ae01c476c06cf958c691b3c599bf',
+    agents:{client:{address:'0xB63e3C03585004948D960b92599f337CcAf65fd7'},worker:{address:'0xd9E3d360D568843D3251f03fD95DA1089ef986ca'},verifier:{address:'0x512Bae2F2199741Ca97CDE7Bc42A14466d0A07Cf'}}});
+  demoBalances();setTimeout(()=>demoRun($('req').placeholder),1000);
+}else{
+  loadConfig();pollBalances();setInterval(pollBalances,4000);connect();
+}
 </script>
 </body>
 </html>
