@@ -1,7 +1,7 @@
 import { lookup } from 'node:dns/promises';
 import net from 'node:net';
 
-// Keyless research tools for the agents: DuckDuckGo HTML search + page fetch.
+// Page fetch tool for the agents, with an SSRF guard (search goes through Grok, see grok.js).
 const UA = { 'User-Agent': 'Mozilla/5.0 (hackathon research agent)' };
 const MAX_BYTES = 2_000_000;
 
@@ -38,19 +38,6 @@ async function safeFetch(url) {
     return { status: res.status, url, html: Buffer.concat(chunks).toString('utf8') };
   }
   throw new Error('too many redirects');
-}
-
-export async function webSearch(query) {
-  const { html } = await safeFetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`);
-  const results = [];
-  const re = /<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g;
-  for (let m; (m = re.exec(html)) && results.length < 8; ) {
-    let url = m[1];
-    const uddg = url.match(/uddg=([^&]+)/); // DDG wraps links in a redirect
-    if (uddg) url = decodeURIComponent(uddg[1]);
-    results.push({ title: decode(m[2]), url, snippet: decode(m[3]) });
-  }
-  return results.length ? results : { error: 'no results (search may be rate limited), try fetch_url on a known site' };
 }
 
 export async function fetchUrl(url) {

@@ -44,3 +44,17 @@ export async function runAgent({ role, system, task, tools, emit, maxTurns = 12 
   }
   throw new Error(`${role} agent hit ${maxTurns} turns`);
 }
+
+/** Server-side web search through Grok (Responses API + web_search tool). Returns answer + cited urls. */
+export async function grokSearch(query) {
+  const res = await fetch(`${API}/responses`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.XAI_API_KEY}` },
+    body: JSON.stringify({ model: process.env.XAI_MODEL || 'grok-4.7', input: [{ role: 'user', content: query }], tools: [{ type: 'web_search' }] }),
+  });
+  if (!res.ok) throw new Error(`xAI search ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const out = await res.json();
+  const blocks = (out.output || []).filter((o) => o.type === 'message').flatMap((o) => o.content || []).filter((c) => c.type === 'output_text');
+  const sources = [...new Map(blocks.flatMap((b) => b.annotations || []).filter((a) => a.url).map((a) => [a.url, { title: a.title, url: a.url }])).values()];
+  return { answer: blocks.map((b) => b.text).join('\n').slice(0, 6000), sources: sources.slice(0, 12) };
+}

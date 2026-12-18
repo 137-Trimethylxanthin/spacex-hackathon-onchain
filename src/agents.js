@@ -1,7 +1,7 @@
 import { parseEther, formatEther, parseEventLogs } from 'viem';
 import { publicClient, wallets, artifact, txUrl } from './chain.js';
-import { runAgent } from './grok.js';
-import { webSearch, fetchUrl } from './web.js';
+import { runAgent, grokSearch } from './grok.js';
+import { fetchUrl } from './web.js';
 
 const STATUS = ['Open', 'Claimed', 'Submitted', 'Paid', 'Refunded'];
 const { abi } = artifact();
@@ -42,7 +42,7 @@ const int = (description) => ({ type: 'integer', description });
 const params = (properties) => ({ type: 'object', properties, required: Object.keys(properties) });
 
 const research = {
-  web_search: { description: 'Search the web. Returns titles, urls and snippets.', parameters: params({ query: str('search query') }), run: ({ query }) => webSearch(query) },
+  web_search: { description: 'Search the live web with Grok. Returns an answer with cited source urls.', parameters: params({ query: str('what to find out') }), run: ({ query }) => grokSearch(query) },
   fetch_url: { description: 'Read a web page as plain text (truncated).', parameters: params({ url: str('http(s) url') }), run: ({ url }) => fetchUrl(url) },
 };
 
