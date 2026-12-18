@@ -24,6 +24,8 @@ async function readBody(req) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  // DNS rebinding guard: only answer to our own local host names
+  if (![`localhost:${PORT}`, `127.0.0.1:${PORT}`].includes(req.headers.host)) return json(res, 421, { error: 'bad host' });
   try {
     if (req.method === 'GET' && url.pathname === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -47,7 +49,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/run') {
       // localhost demo: reject cross-site form posts that would spend the client wallet
-      if (!(req.headers['content-type'] || '').includes('application/json')) return json(res, 415, { error: 'json only' });
+      // CSRF guard: exact JSON content type (forces a CORS preflight) and same-origin fetch only
+      if ((req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() !== 'application/json') return json(res, 415, { error: 'json only' });
+      if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') return json(res, 403, { error: 'same origin only' });
       const { request } = await readBody(req);
       if (typeof request !== 'string' || !request.trim() || request.length > 1000) return json(res, 400, { error: 'request must be 1-1000 chars' });
       if (busy) return json(res, 409, { error: 'busy' });
