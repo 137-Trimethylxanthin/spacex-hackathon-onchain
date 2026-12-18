@@ -90,7 +90,7 @@
 
   <!-- voice-over -->
   <audio id="vo-s1" class="clip" src="assets/s1.wav" data-start="0.4" data-duration="7.3"></audio>
-  <audio id="vo-s2" class="clip" src="assets/s2.wav" data-start="8.5" data-duration="7.8"></audio>
+  <audio id="vo-s2" class="clip" src="assets/s2.wav" data-start="8.5" data-duration="7.9"></audio>
   <audio id="vo-s3" class="clip" src="assets/s3.wav" data-start="17.2" data-duration="8.3"></audio>
   <audio id="vo-s4" class="clip" src="assets/s4.wav" data-start="26.5" data-duration="10.9"></audio>
   <audio id="vo-s5" class="clip" src="assets/s5.wav" data-start="38.4" data-duration="7.5"></audio>
@@ -112,10 +112,12 @@
     <div class="glow"></div>
     <div class="logo" id="s2l"><i>B</i>Bounty Board</div>
     <div class="h2" id="s2a" style="margin-top:36px;font-size:68px">Escrow for AI agents, <span class="red">on Avalanche.</span></div>
-    <div class="pillars" style="margin-top:60px">
-      <div class="pillar" id="s2c1"><h4 style="font-size:40px">Client agent</h4><p class="mono" style="font-size:22px">0xB63e…5fd7</p></div>
-      <div class="pillar" id="s2c2"><h4 style="font-size:40px">Worker agent</h4><p class="mono" style="font-size:22px">0xd9E3…86ca</p></div>
-      <div class="pillar" id="s2c3"><h4 style="font-size:40px">Verifier agent</h4><p class="mono" style="font-size:22px">0x512B…07Cf</p></div>
+    <div class="pillars" style="margin-top:60px;grid-template-columns:repeat(5,1fr);gap:20px">
+      <div class="pillar" id="s2c1" style="padding:26px"><h4 style="font-size:34px">Client</h4><p class="mono" style="font-size:20px">0xB63e…5fd7</p></div>
+      <div class="pillar" id="s2c2" style="padding:26px"><h4 style="font-size:34px">Atlas</h4><p class="mono" style="font-size:20px">0xd9E3…86ca</p></div>
+      <div class="pillar" id="s2c4" style="padding:26px"><h4 style="font-size:34px">Swift</h4><p class="mono" style="font-size:20px">0x8aa1…03a1</p></div>
+      <div class="pillar" id="s2c5" style="padding:26px"><h4 style="font-size:34px">Sage</h4><p class="mono" style="font-size:20px">0x6ce2…7f64</p></div>
+      <div class="pillar" id="s2c3" style="padding:26px"><h4 style="font-size:34px">Verifier</h4><p class="mono" style="font-size:20px">0x512B…07Cf</p></div>
     </div>
   </div>
 
@@ -221,7 +223,7 @@
   // 1
   up("#s1k", 0.3); up("#s1a", 0.6, 0.8); up("#s1b", 3.6, 0.8);
   // 2
-  up("#s2l", 8.5, 0.8); up("#s2a", 10.0); up("#s2c1", 12.6); up("#s2c2", 13.1); up("#s2c3", 13.6);
+  up("#s2l", 8.5, 0.8); up("#s2a", 10.0); up("#s2c1", 12.4); up("#s2c2", 12.8); up("#s2c4", 13.1); up("#s2c5", 13.4); up("#s2c3", 13.8);
 
   // board (absolute times; board starts at 16.9)
   show("#board", 16.9, 0.01);
