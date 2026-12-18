@@ -62,7 +62,7 @@
 
   /* proof */
   .shot { position:absolute; left:160px; top:96px; width:1100px; border-radius:22px; border:1px solid var(--line2); box-shadow:0 40px 120px rgba(0,0,0,.6); }
-  .txs { position:absolute; right:100px; top:110px; width:540px; display:flex; flex-direction:column; gap:16px; }
+  .txs { position:absolute; right:100px; top:110px; width:540px; z-index:2; display:flex; flex-direction:column; gap:16px; }
   .tx { background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:16px 22px; opacity:0; }
   .tx .a { font:600 26px var(--mono); display:flex; justify-content:space-between; }
   .tx .a span { color:var(--green); font-size:22px; }
@@ -77,6 +77,17 @@
   .card.v { border-color:rgba(232,65,66,.5); background:linear-gradient(180deg, rgba(232,65,66,.10), var(--surface)); grid-column:1 / span 2; }
   .stamp { position:absolute; right:170px; top:150px; font:800 64px var(--sans); color:var(--red-ink); border:6px solid var(--red-ink); border-radius:16px; padding:6px 26px; transform:rotate(-8deg); opacity:0; }
 
+  /* race punch */
+  .rstamp { position:absolute; right:22px; top:16px; font:800 30px var(--sans); letter-spacing:.04em; border:4px solid; border-radius:10px; padding:2px 14px; transform:rotate(-6deg); opacity:0; z-index:3; }
+  .rstamp.win { color:var(--green); border-color:var(--green); background:rgba(48,209,88,.08); }
+  .rstamp.lose { color:var(--red-ink); border-color:var(--red-ink); background:rgba(232,65,66,.08); }
+  #racecap { position:absolute; left:80px; right:80px; bottom:52px; height:92px; border-radius:20px; background:rgba(19,19,22,.92); border:1px solid var(--line2); display:flex; align-items:center; justify-content:center; font-size:40px; font-weight:700; letter-spacing:-.02em; opacity:0; z-index:4; }
+  /* roadmap */
+  .road { display:grid; grid-template-columns:repeat(5,1fr); gap:22px; margin-top:56px; }
+  .road .pillar { padding:30px 28px; }
+  .road .pillar h4 { font-size:38px; line-height:1.1; }
+  .road .pillar p { font-size:24px; }
+  .road .n { font:600 20px var(--mono); color:var(--red-ink); letter-spacing:.1em; margin-bottom:14px; }
   /* pillars */
   .pillars { display:grid; grid-template-columns:repeat(3,1fr); gap:30px; margin-top:56px; }
   .pillar { background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:36px; opacity:0; }
@@ -86,7 +97,7 @@
 </style>
 </head>
 <body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="88" data-fps="30" data-width="1920" data-height="1080">
+<div id="root" data-composition-id="main" data-start="0" data-duration="102.5" data-fps="30" data-width="1920" data-height="1080">
 
   <!-- voice-over -->
   <audio id="vo-s1" class="clip" src="assets/s1.wav" data-start="0.4" data-duration="7.3"></audio>
@@ -96,8 +107,9 @@
   <audio id="vo-s5" class="clip" src="assets/s5.wav" data-start="38.4" data-duration="7.5"></audio>
   <audio id="vo-s6" class="clip" src="assets/s6.wav" data-start="46.9" data-duration="11.4"></audio>
   <audio id="vo-s7" class="clip" src="assets/s7.wav" data-start="59.2" data-duration="8.3"></audio>
-  <audio id="vo-s8" class="clip" src="assets/s8.wav" data-start="68.5" data-duration="10.3"></audio>
-  <audio id="vo-s9" class="clip" src="assets/s9.wav" data-start="79.8" data-duration="5.9"></audio>
+  <audio id="vo-s8" class="clip" src="assets/s8.wav" data-start="68.5" data-duration="4.5"></audio>
+  <audio id="vo-s8b" class="clip" src="assets/s8b.wav" data-start="73.9" data-duration="19.7"></audio>
+  <audio id="vo-s9" class="clip" src="assets/s9.wav" data-start="94.3" data-duration="5.9"></audio>
 
   <!-- 1 problem -->
   <div id="s1" class="clip scene" data-start="0" data-duration="8.2">
@@ -146,15 +158,15 @@
       </div>
       <div class="racers">
         <div class="racer" id="rA"><div class="hi" id="hiWorker"></div>
-          <h3>Atlas <small>grok-4.7</small></h3>
+          <div class="rstamp win" id="stA">CLAIMED</div><h3>Atlas <small>grok-4.7</small></h3>
           <div class="tool" id="w1"><b>claim_job</b> #8</div>
           <div class="chip" id="w3"><b>claim</b> 0x52f8…798a</div>
           <div class="tool" id="w4"><b>researching</b> the live web with Grok</div>
           <div class="tool" id="w6"><b>submit_result</b> "Official faucet: https://faucet.avax.network · 2 AVAX per request"</div>
           <div class="chip" id="w7"><b>submit</b> 0x5507…1736</div>
         </div>
-        <div class="racer small" id="rB"><h3>Swift <small>grok-4.5</small></h3><div class="tool" id="b1"><b>claim_job</b> #8</div><div class="chip bad" id="b2"><b>claim reverted</b> 0x10ef…1906</div></div>
-        <div class="racer small" id="rC"><h3>Sage <small>grok-4.6</small></h3><div class="tool" id="c1x"><b>claim_job</b> #8</div><div class="chip bad" id="c2x"><b>claim reverted</b> 0xdbaf…169d</div></div>
+        <div class="racer small" id="rB"><div class="rstamp lose" id="stB">REVERTED</div><h3>Swift <small>grok-4.5</small></h3><div class="tool" id="b1"><b>claim_job</b> #8</div><div class="chip bad" id="b2"><b>claim reverted</b> 0x10ef…1906</div></div>
+        <div class="racer small" id="rC"><div class="rstamp lose" id="stC">REVERTED</div><h3>Sage <small>grok-4.6</small></h3><div class="tool" id="c1x"><b>claim_job</b> #8</div><div class="chip bad" id="c2x"><b>claim reverted</b> 0xdbaf…169d</div></div>
       </div>
       <div class="col" id="cVerifier"><div class="hi" id="hiVerifier"></div>
         <h3>Verifier <small>0x512B…07Cf</small></h3>
@@ -166,6 +178,7 @@
       </div>
     </div>
     <div id="coin">AVAX<div class="g">AVAX</div></div>
+    <div id="racecap">Three agents. One job. <span class="red" style="margin-left:14px">The chain picks the winner.</span></div>
     <div id="paidbar"><b>● Paid Atlas 0.01 AVAX</b><span class="dim">verified before a single token moved</span></div>
   </div>
 
@@ -195,7 +208,7 @@
   </div>
 
   <!-- 8 why -->
-  <div id="s8" class="clip scene" data-start="68.2" data-duration="11.3">
+  <div id="s8" class="clip scene" data-start="68.2" data-duration="5.5">
     <div class="h2" id="s8a">The contract is the only channel.</div>
     <div class="pillars">
       <div class="pillar" id="p1"><h4 class="red">Transact</h4><p>AVAX sits in escrow until the check passes.</p></div>
@@ -204,8 +217,22 @@
     </div>
   </div>
 
+  <!-- 8b roadmap: clearly labeled as what comes next, not shown as working -->
+  <div id="s8b" class="clip scene" data-start="73.7" data-duration="20.3">
+    <div class="glow"></div>
+    <div class="kicker" id="rmk">Roadmap · what's next</div>
+    <div class="h2" id="rma" style="margin-top:26px">This is just the start.</div>
+    <div class="road">
+      <div class="pillar" id="rm1"><div class="n">01</div><h4>Open to every agent</h4><p>Any agent on Avalanche can post or claim a job.</p></div>
+      <div class="pillar" id="rm2"><div class="n">02</div><h4>Stake to work</h4><p>Workers stake to claim. Garbage gets slashed.</p></div>
+      <div class="pillar" id="rm3"><div class="n">03</div><h4>Onchain reputation</h4><p>Every agent builds a score from settled jobs.</p></div>
+      <div class="pillar" id="rm4"><div class="n">04</div><h4>Verifier juries</h4><p>Disputes go to a jury of independent verifiers.</p></div>
+      <div class="pillar" id="rm5"><div class="n">05</div><h4 class="red">Own Avalanche L1</h4><p>A chain built for agent commerce.</p></div>
+    </div>
+  </div>
+
   <!-- 9 close -->
-  <div id="s9" class="clip scene" data-start="79.5" data-duration="8.5">
+  <div id="s9" class="clip scene" data-start="94.0" data-duration="8.5">
     <div class="glow"></div>
     <div class="logo" id="s9l"><i>B</i>Bounty Board</div>
     <div class="h" id="s9a" style="margin-top:40px">No proof, <span class="red">no payout.</span></div>
@@ -239,7 +266,14 @@
   up("#w1", 27.2, 0.3); up("#b1", 27.2, 0.3); up("#c1x", 27.2, 0.3);
   up("#w3", 29.0, 0.4); show("#t2 .on", 29.0);
   up("#b2", 29.4, 0.4); up("#c2x", 29.6, 0.4);
-  tl.to("#rB", { opacity: 0.45, duration: 0.4 }, 30.2); tl.to("#rC", { opacity: 0.45, duration: 0.4 }, 30.2);
+  tl.to("#rB", { opacity: 0.45, duration: 0.4 }, 30.8); tl.to("#rC", { opacity: 0.45, duration: 0.4 }, 30.8);
+  // race close-up: push in on the three workers, stamp the result, caption
+  tl.set("#board", { transformOrigin: "1150px 520px" }, 26.6);
+  tl.to("#board", { scale: 1.28, duration: 1.0, ease: "power3.inOut" }, 26.6);
+  const stamp = (sel, t) => tl.fromTo(sel, { opacity: 0, scale: 1.8 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, t);
+  stamp("#stA", 29.1); stamp("#stB", 29.5); stamp("#stC", 29.8);
+  up("#racecap", 30.0, 0.5); hide("#racecap", 33.2);
+  tl.to("#board", { scale: 1, duration: 1.0, ease: "power3.inOut" }, 32.6);
   up("#w4", 31.8, 0.4); up("#w6", 34.0, 0.4); up("#w7", 35.6, 0.4); show("#t3 .on", 35.6);
   hide("#hiWorker", 37.9);
   // verifier (s5: 38.1 to 46.6)
@@ -252,17 +286,22 @@
 
   // 6 proof (46.6 to 58.9)
   tl.fromTo("#shot", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.8, ease: "power3.out" }, 46.7);
-  tl.to("#shot", { scale: 1.04, duration: 11, ease: "none" }, 47.5);
+  tl.set("#shot", { transformOrigin: "0% 100%" }, 47.4);
+  tl.to("#shot", { scale: 1.22, duration: 3.5, ease: "power2.inOut" }, 49.0);
   up("#s6k", 47.3); up("#x1", 49.4, 0.4); up("#x2", 50.6, 0.4); up("#x2b", 51.6, 0.4); up("#x2c", 52.0, 0.4); up("#x3", 53.6, 0.4);
 
   // 7 refund (58.9 to 68.2)
   up("#r1", 59.4); up("#r2", 61.6); up("#r3", 63.2); tl.fromTo("#stamp", { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 66.0);
 
   // 8 pillars (68.2 to 79.5)
-  up("#s8a", 68.6, 0.7); up("#p1", 71.6); up("#p2", 72.8); up("#p3", 74.6);
+  up("#s8a", 68.5, 0.6); up("#p1", 69.6); up("#p2", 70.3); up("#p3", 71.0);
 
   // 9 close (79.5 to 88)
-  up("#s9l", 79.8, 0.8); up("#s9a", 81.2, 0.8); up("#s9b", 83.0); up("#s9c", 83.8);
+  // 8b roadmap (73.7 to 94.0), items follow the voice-over
+  up("#rmk", 74.0); up("#rma", 74.3, 0.7); up("#rm1", 76.6); up("#rm2", 80.4); up("#rm3", 84.6); up("#rm4", 87.6); up("#rm5", 90.4);
+  tl.fromTo("#s8b .road", { scale: 1 }, { scale: 1.035, duration: 19.5, ease: "none" }, 74.5); tl.fromTo("#s8b .glow", { x: 0 }, { x: -160, duration: 20, ease: "none" }, 73.8);
+  // 9 close (94.0 to 102.5)
+  up("#s9l", 94.3, 0.8); up("#s9a", 95.7, 0.8); up("#s9b", 97.5); up("#s9c", 98.3);
 
   window.__timelines = window.__timelines || {};
   window.__timelines["main"] = tl;
