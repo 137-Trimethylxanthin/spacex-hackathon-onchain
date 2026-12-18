@@ -120,7 +120,8 @@ export async function runJob(request, emit) {
             description: 'Claim the open job onchain so only you can submit. Other workers are racing you.', parameters: noArgs,
             run: async () => {
               // late or repeated call: no second tx, just the outcome
-              if (race || arrived.includes(id)) { await race; return winner === id ? { claimed: jobId } : lost(); }
+              // a duplicate call in the same turn must wait for the gate too, or the winner is told it lost
+              if (race || arrived.includes(id)) { await gate; await race; return winner === id ? { claimed: jobId } : lost(); }
               arrived.push(id);
               if (arrived.length === 1) setTimeout(openGate, Number(process.env.CLAIM_WINDOW_MS || 10_000));
               if (arrived.length === ids.length) openGate();
