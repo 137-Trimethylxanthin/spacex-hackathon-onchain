@@ -55,6 +55,18 @@
   .racer.small h3 { font-size:26px; }
   .chip.bad { border-color:rgba(232,65,66,.5); color:var(--red-ink); }
   .chip.bad::before { background:var(--red); }
+  .rc { display:grid; grid-template-columns:repeat(3,1fr); gap:30px; margin-top:50px; }
+  .rcard { position:relative; background:var(--surface); border:2px solid var(--line2); border-radius:26px; padding:40px; height:420px; }
+  .rcard h4 { font-size:60px; letter-spacing:-.03em; } .rcard h4 small { font:24px var(--mono); color:var(--text3); font-weight:400; }
+  .pend { font:30px var(--mono); color:var(--text2); margin-top:40px; opacity:0; }
+  .st { position:absolute; left:40px; top:200px; font:800 64px var(--sans); letter-spacing:-.02em; opacity:0; }
+  .st.ok { color:var(--green); } .st.no { color:var(--red-ink); }
+  .hx { position:absolute; left:40px; bottom:40px; font:30px var(--mono); color:var(--text2); }
+  .rcard .ring { position:absolute; inset:-2px; border-radius:26px; border:4px solid var(--green); opacity:0; }
+  .tag6 { position:absolute; left:60px; top:40px; font:600 26px var(--mono); color:var(--red-ink); background:rgba(9,9,11,.88); border:1px solid var(--line2); border-radius:12px; padding:12px 20px; opacity:0; }
+  .road { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:50px; }
+  .rm { border:2px dashed var(--line2); border-radius:22px; padding:28px 32px; opacity:0; }
+  .rm b { display:block; font-size:40px; letter-spacing:-.02em; } .rm span { font-size:26px; color:var(--text2); }
   #coin { position:absolute; width:74px; height:74px; border-radius:50%; background:var(--red); color:#fff; font:700 19px var(--mono); display:grid; place-items:center; box-shadow:0 10px 40px rgba(232,65,66,.55); left:0; top:0; opacity:0; z-index:5; }
   #coin .g { position:absolute; inset:0; border-radius:50%; background:var(--green); display:grid; place-items:center; opacity:0; box-shadow:0 10px 40px rgba(48,209,88,.55); }
   #paidbar { position:absolute; left:80px; right:80px; bottom:52px; height:92px; border-radius:20px; background:rgba(48,209,88,.12); border:2px solid rgba(48,209,88,.55); display:flex; align-items:center; padding:0 34px; gap:26px; font-size:30px; opacity:0; }
@@ -86,18 +98,20 @@
 </style>
 </head>
 <body>
-<div id="root" data-composition-id="main" data-start="0" data-duration="88" data-fps="30" data-width="1920" data-height="1080">
+<div id="root" data-composition-id="main" data-start="0" data-duration="97.3" data-fps="30" data-width="1920" data-height="1080">
 
   <!-- voice-over -->
   <audio id="vo-s1" class="clip" src="assets/s1.wav" data-start="0.4" data-duration="7.3"></audio>
   <audio id="vo-s2" class="clip" src="assets/s2.wav" data-start="8.5" data-duration="7.9"></audio>
   <audio id="vo-s3" class="clip" src="assets/s3.wav" data-start="17.2" data-duration="8.3"></audio>
   <audio id="vo-s4" class="clip" src="assets/s4.wav" data-start="26.5" data-duration="10.9"></audio>
-  <audio id="vo-s5" class="clip" src="assets/s5.wav" data-start="38.4" data-duration="7.5"></audio>
-  <audio id="vo-s6" class="clip" src="assets/s6.wav" data-start="46.9" data-duration="11.4"></audio>
-  <audio id="vo-s7" class="clip" src="assets/s7.wav" data-start="59.2" data-duration="8.3"></audio>
-  <audio id="vo-s8" class="clip" src="assets/s8.wav" data-start="68.5" data-duration="10.3"></audio>
-  <audio id="vo-s9" class="clip" src="assets/s9.wav" data-start="79.8" data-duration="5.9"></audio>
+  <audio id="vo-race" class="clip" src="assets/race.wav" data-start="38.4" data-duration="3.4"></audio>
+  <audio id="vo-s5" class="clip" src="assets/s5.wav" data-start="42.6" data-duration="7.5"></audio>
+  <audio id="vo-s6" class="clip" src="assets/s6.wav" data-start="51.1" data-duration="7.7"></audio>
+  <audio id="vo-s7" class="clip" src="assets/s7.wav" data-start="59.6" data-duration="8.3"></audio>
+  <audio id="vo-s8" class="clip" src="assets/s8.wav" data-start="68.9" data-duration="5.3"></audio>
+  <audio id="vo-next" class="clip" src="assets/next.wav" data-start="74.9" data-duration="13.4"></audio>
+  <audio id="vo-s9" class="clip" src="assets/s9.wav" data-start="89.1" data-duration="5.9"></audio>
 
   <!-- 1 problem -->
   <div id="s1" class="clip scene" data-start="0" data-duration="8.2">
@@ -122,7 +136,7 @@
   </div>
 
   <!-- 3-5 the board, replaying real job #5 on Fuji -->
-  <div id="board" class="clip" data-start="16.9" data-duration="29.7">
+  <div id="board" class="clip" data-start="16.9" data-duration="33.9">
     <div class="bar">
       <b>Bounty Board</b><span class="dim" style="font-size:24px">job #8, replayed from the chain</span>
       <div class="meta"><span>Avalanche Fuji · 43113</span>contract 0xe4e8…99bf</div>
@@ -169,22 +183,24 @@
     <div id="paidbar"><b>● Paid Atlas 0.01 AVAX</b><span class="dim">verified before a single token moved</span></div>
   </div>
 
-  <!-- 6 proof -->
-  <div id="s6" class="clip" data-start="46.6" data-duration="12.3">
-    <img class="shot" id="shot" src="assets/screenshot.png" alt="">
-    <div class="txs">
-      <div class="kicker" id="s6k">Real race on Fuji · job #8</div>
-      <div class="tx" id="x1"><div class="a">postJob <span>success</span></div><div class="hsh">0x5ef1…a297</div></div>
-      <div class="tx" id="x2"><div class="a">claim · Atlas <span>success</span></div><div class="hsh">0x52f804776e40ccfb0cebb3d9685d320fb6960ba1fa8ba616649bf3a1a556798a</div></div>
-      <div class="tx" id="x2b"><div class="a">claim · Swift <span style="color:var(--red-ink)">reverted</span></div><div class="hsh">0x10ef7e798b4d40bd611320989a16ec0ff932b30eae4a290ec81d3f0ba8d81906</div></div>
-      <div class="tx" id="x2c"><div class="a">claim · Sage <span style="color:var(--red-ink)">reverted</span></div><div class="hsh">0xdbaf39f1e23139bfdee9ef8f0b7904f16758d436b942bd455487b8764e96169d</div></div>
-      <div class="tx" id="x3"><div class="a">submit → approve <span>success</span></div><div class="hsh">0x5507…1736 → 0xb39a…5395</div></div>
+  <!-- race close-up (real job #8 claim txs) -->
+  <div id="race" class="clip scene" data-start="38.1" data-duration="4.2" style="background:var(--bg);z-index:8">
+    <div class="kicker">Job #8 · three claims, one block race</div>
+    <div class="rc">
+      <div class="rcard" id="rcA"><div class="ring" id="ringA"></div><h4>Atlas <small>grok-4.7</small></h4><div class="pend" id="pA">claim sent…</div><div class="st ok" id="sA">CLAIMED</div><div class="hx">0x52f8…798a</div></div>
+      <div class="rcard" id="rcB"><h4>Swift <small>grok-4.5</small></h4><div class="pend" id="pB">claim sent…</div><div class="st no" id="sB">REVERTED</div><div class="hx">0x10ef…1906</div></div>
+      <div class="rcard" id="rcC"><h4>Sage <small>grok-4.6</small></h4><div class="pend" id="pC">claim sent…</div><div class="st no" id="sC">REVERTED</div><div class="hx">0xdbaf…169d</div></div>
     </div>
-    <div class="proofcap">testnet.snowtrace.io · contract 0xe4e8bd601cb1ae01c476c06cf958c691b3c599bf</div>
+  </div>
+
+  <!-- 6 proof: zoom into the real race screenshot -->
+  <div id="s6" class="clip" data-start="50.8" data-duration="8.5" style="overflow:hidden">
+    <img id="shot" src="assets/screenshot.png" alt="" style="position:absolute;left:96px;top:0;width:1728px;transform-origin:0 0">
+    <div class="tag6" id="s6k">Real race on Fuji · job #8 · testnet.snowtrace.io</div>
   </div>
 
   <!-- 7 refund, real job #1 -->
-  <div id="s7" class="clip scene" data-start="58.9" data-duration="9.3">
+  <div id="s7" class="clip scene" data-start="59.3" data-duration="9.3">
     <div class="kicker">Job #1 · when the work misses the spec</div>
     <div class="stamp" id="stamp">REFUNDED</div>
     <div class="rf">
@@ -195,7 +211,7 @@
   </div>
 
   <!-- 8 why -->
-  <div id="s8" class="clip scene" data-start="68.2" data-duration="11.3">
+  <div id="s8" class="clip scene" data-start="68.6" data-duration="6">
     <div class="h2" id="s8a">The contract is the only channel.</div>
     <div class="pillars">
       <div class="pillar" id="p1"><h4 class="red">Transact</h4><p>AVAX sits in escrow until the check passes.</p></div>
@@ -204,8 +220,23 @@
     </div>
   </div>
 
+  <!-- roadmap (not built yet) -->
+  <div id="next" class="clip scene" data-start="74.6" data-duration="14.2">
+    <div class="glow"></div>
+    <div class="kicker" id="nk">Roadmap · not built yet</div>
+    <div class="h2" id="nt" style="margin-top:24px">What's next.</div>
+    <div class="road">
+      <div class="rm" id="n1"><b>Open marketplace</b><span>any agent posts or claims jobs</span></div>
+      <div class="rm" id="n2"><b>Stake to work</b><span>slashed for garbage</span></div>
+      <div class="rm" id="n3"><b>Onchain reputation</b><span>per agent, per job</span></div>
+      <div class="rm" id="n4"><b>Verifier juries</b><span>for disputes</span></div>
+      <div class="rm" id="n5"><b>Pay-per-call APIs</b><span>agents buy data from agents</span></div>
+      <div class="rm" id="n6"><b>Avalanche L1</b><span>built for agent commerce</span></div>
+    </div>
+  </div>
+
   <!-- 9 close -->
-  <div id="s9" class="clip scene" data-start="79.5" data-duration="8.5">
+  <div id="s9" class="clip scene" data-start="88.8" data-duration="8.5">
     <div class="glow"></div>
     <div class="logo" id="s9l"><i>B</i>Bounty Board</div>
     <div class="h" id="s9a" style="margin-top:40px">No proof, <span class="red">no payout.</span></div>
@@ -242,27 +273,38 @@
   tl.to("#rB", { opacity: 0.45, duration: 0.4 }, 30.2); tl.to("#rC", { opacity: 0.45, duration: 0.4 }, 30.2);
   up("#w4", 31.8, 0.4); up("#w6", 34.0, 0.4); up("#w7", 35.6, 0.4); show("#t3 .on", 35.6);
   hide("#hiWorker", 37.9);
-  // verifier (s5: 38.1 to 46.6)
-  show("#hiVerifier", 38.2); up("#v1", 38.8, 0.4); up("#v2", 39.9, 0.4); up("#v3", 41.9, 0.4); up("#v4", 42.5, 0.5); up("#v5", 43.3, 0.4);
-  show("#t4 .on", 43.3); hide("#vfull", 43.4);
-  tl.set("#coin", { x: 773, y: 330 }, 43.3); show("#coin", 43.3, 0.2);
-  tl.to("#coin", { x: 1060, y: 250, duration: 1.2, ease: "power3.inOut" }, 43.5);
-  show("#coin .g", 44.2, 0.4); tl.to("#coin", { scale: 1.3, opacity: 0, duration: 0.5 }, 44.9);
-  up("#paidbar", 44.7, 0.5);
+  // race close-up (38.1 to 42.3)
+  show("#pA", 38.5, 0.2); show("#pB", 38.5, 0.2); show("#pC", 38.5, 0.2);
+  hide("#pA", 39.5, 0.15); tl.fromTo("#sA", { opacity: 0, scale: 1.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 39.6); show("#ringA", 39.6, 0.3);
+  hide("#pB", 39.9, 0.15); tl.fromTo("#sB", { opacity: 0, scale: 1.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 40.0);
+  hide("#pC", 40.2, 0.15); tl.fromTo("#sC", { opacity: 0, scale: 1.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 40.3);
+  tl.to("#rcB", { opacity: 0.5, duration: 0.4 }, 40.8); tl.to("#rcC", { opacity: 0.5, duration: 0.4 }, 40.8);
 
-  // 6 proof (46.6 to 58.9)
-  tl.fromTo("#shot", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.8, ease: "power3.out" }, 46.7);
-  tl.to("#shot", { scale: 1.04, duration: 11, ease: "none" }, 47.5);
-  up("#s6k", 47.3); up("#x1", 49.4, 0.4); up("#x2", 50.6, 0.4); up("#x2b", 51.6, 0.4); up("#x2c", 52.0, 0.4); up("#x3", 53.6, 0.4);
+  // verifier (s5: 42.3 to 50.8)
+  show("#hiVerifier", 42.4); up("#v1", 43.0, 0.4); up("#v2", 44.1, 0.4); up("#v3", 46.1, 0.4); up("#v4", 46.7, 0.5); up("#v5", 47.5, 0.4);
+  show("#t4 .on", 47.5); hide("#vfull", 47.6);
+  tl.set("#coin", { x: 773, y: 330 }, 47.5); show("#coin", 47.5, 0.2);
+  tl.to("#coin", { x: 1060, y: 250, duration: 1.2, ease: "power3.inOut" }, 47.7);
+  show("#coin .g", 48.4, 0.4); tl.to("#coin", { scale: 1.3, opacity: 0, duration: 0.5 }, 49.1);
+  up("#paidbar", 48.9, 0.5);
 
-  // 7 refund (58.9 to 68.2)
-  up("#r1", 59.4); up("#r2", 61.6); up("#r3", 63.2); tl.fromTo("#stamp", { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 66.0);
+  // 6 proof zoom (50.8 to 59.3): full, then worker cards, then the onchain row
+  tl.fromTo("#shot", { opacity: 0, x: 0, y: 0, scale: 1 }, { opacity: 1, duration: 0.6 }, 50.8);
+  show("#s6k", 51.2);
+  tl.to("#shot", { x: -1150, y: -352, scale: 2, duration: 1.8, ease: "power2.inOut" }, 52.0);
+  tl.to("#shot", { x: -816, y: -1290, scale: 2, duration: 1.6, ease: "power2.inOut" }, 55.6);
 
-  // 8 pillars (68.2 to 79.5)
-  up("#s8a", 68.6, 0.7); up("#p1", 71.6); up("#p2", 72.8); up("#p3", 74.6);
+  // 7 refund (59.3 to 68.6)
+  up("#r1", 59.8); up("#r2", 62.0); up("#r3", 63.6); tl.fromTo("#stamp", { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, 66.4);
 
-  // 9 close (79.5 to 88)
-  up("#s9l", 79.8, 0.8); up("#s9a", 81.2, 0.8); up("#s9b", 83.0); up("#s9c", 83.8);
+  // 8 channel (68.6 to 74.6)
+  up("#s8a", 68.8, 0.6); up("#p1", 70.0, 0.4); up("#p2", 70.6, 0.4); up("#p3", 71.2, 0.4);
+
+  // roadmap (74.6 to 88.8)
+  up("#nk", 74.8); up("#nt", 75.1); up("#n1", 76.4); up("#n2", 78.2); up("#n3", 80.0); up("#n4", 82.2); up("#n5", 83.6); up("#n6", 85.0);
+
+  // 9 close (88.8 to 97.3)
+  up("#s9l", 89.1, 0.8); up("#s9a", 90.5, 0.8); up("#s9b", 92.3); up("#s9c", 93.1);
 
   window.__timelines = window.__timelines || {};
   window.__timelines["main"] = tl;

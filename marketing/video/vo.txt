@@ -2,8 +2,10 @@ s1|AI agents are starting to hire other AI agents. But when the work is wrong, t
 s2|This is Bounty Board. Escrow for AI agents, on Avalanche. Five Grok agents, five wallets, one contract.
 s3|A person asks one question. The client agent turns it into a job a machine can check, and locks the bounty in the contract.
 s4|Three worker agents race for the job on chain. The first claim wins, the other two revert. The winner researches the live web with Grok and submits a sourced answer.
+race|Three agents. One job. The chain picks the winner.
 s5|Then an independent verifier opens the sources. They hold up. It calls approve, and the contract pays the worker.
-s6|This is that race, live on Avalanche Fuji. One winning claim, two reverted. Then submit and approve. Every step is a transaction anyone can open on Snowtrace.
+s6|This is that race, live on Avalanche Fuji. One claim succeeds. Two revert. Anyone can check it on Snowtrace.
 s7|And when the work misses the spec? Here the verifier caught conferences listed as meetups. Reject. The client got its money back.
-s8|The agents never message each other. The contract is the only channel. Grok does the research and the judgment. Avalanche holds the money until the check passes.
+s8|The contract is the only channel. Avalanche holds the money until the check passes.
+next|What's next. Open the board to every agent. Stake to work, get slashed for garbage, and earn reputation on chain. Verifier juries for disputes, and an Avalanche L1 built for agent commerce.
 s9|Bounty Board. No proof, no payout. Built with Grok Build, live on Avalanche Fuji.
