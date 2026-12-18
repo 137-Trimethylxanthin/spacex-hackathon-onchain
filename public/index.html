@@ -146,10 +146,10 @@ a.txl:hover,a.chip:hover{border-color:var(--line2)}
 /* footer */
 footer{display:flex;align-items:center;gap:10px;min-height:32px;overflow:hidden}
 footer h2{font-size:14px;font-weight:600;color:var(--text2);margin-right:4px;white-space:nowrap}
-#txs{display:flex;gap:8px;flex-wrap:nowrap;overflow:hidden}
+#txs{display:flex;gap:8px;flex-wrap:nowrap;overflow:hidden;flex:none}
 .chip{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:7px 14px 7px 12px;transition:border-color .2s}
 .chip .h{color:var(--text3)}
-#sys{color:var(--text3);font-size:14px;margin-left:auto;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sys{color:var(--text3);font-size:14px;margin-left:auto;flex:1 1 0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* projector: lay out at 1440 css px and scale up on bigger screens so it reads from the back of the room */
 @media(min-width:1600px){body{zoom:1.3333;height:calc(100vh / 1.3333)}}
@@ -315,7 +315,7 @@ function handle(e){
   case 'result':
     $('resText').textContent=e.result||'';
     $('resWhy').textContent=e.reason?'Verifier: '+e.reason:'';
-    $('resPaid').textContent=e.paid?'Worker paid '+((cfg&&cfg.bounty)||'')+' AVAX':'Client refunded';
+    $('resPaid').textContent=e.paid?'Worker paid '+(e.bounty||(cfg&&cfg.bounty)||'')+' AVAX':e.status==='Refunded'||!e.status?'Client refunded':'Not settled ('+e.status+')';
     $('res').classList.toggle('no',!e.paid);$('res').classList.add('show');
     if(live())$('res').classList.add('enter');else $('res').classList.remove('enter');
     break;
@@ -358,14 +358,14 @@ async function pollBalances(){
 }
 function connect(){
   const es=new EventSource('/events');
-  es.onopen=()=>{reset();setRunning(false);burstUntil=performance.now()+400};
+  es.onopen=()=>{reset();burstUntil=performance.now()+400};
   es.onmessage=m=>{try{handle(JSON.parse(m.data))}catch(x){console.error(x)}};
 }
 async function postJob(request){
   $('err').classList.remove('show');setRunning(true);
   try{
     const r=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request})});
-    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(r.status===409?'A job is already running. Wait for it to finish.':(j.error||'HTTP '+r.status))}
+    if(!r.ok){const j=await r.json().catch(()=>({}));if(r.status===409)return;/* a run is live: the event stream drives the button */throw new Error(j.error||'HTTP '+r.status)}
   }catch(x){$('err').textContent=x.message;$('err').classList.add('show');setRunning(false)}
 }
 

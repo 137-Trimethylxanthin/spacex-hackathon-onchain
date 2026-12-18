@@ -16,7 +16,9 @@ loadEnv();
 export const chain = process.env.NETWORK === 'mainnet' ? avalanche : avalancheFuji;
 export const explorer = chain.id === avalanche.id ? 'https://snowtrace.io' : 'https://testnet.snowtrace.io';
 export const rpc = process.env.RPC_URL || chain.rpcUrls.default.http[0];
-export const publicClient = createPublicClient({ chain, transport: http(rpc) });
+// public Fuji RPC is slow when a hackathon room shares it: viem's default is 10 s / 3 retries
+const transport = () => http(rpc, { timeout: 30_000, retryCount: 5 });
+export const publicClient = createPublicClient({ chain, transport: transport() });
 
 function key(name) {
   const k = process.env[name];
@@ -28,7 +30,7 @@ function key(name) {
 export const wallets = Object.fromEntries(
   ['client', 'worker', 'verifier'].map((role) => {
     const account = key(`${role.toUpperCase()}_KEY`);
-    return [role, { account, client: createWalletClient({ account, chain, transport: http(rpc) }) }];
+    return [role, { account, client: createWalletClient({ account, chain, transport: transport() }) }];
   }),
 );
 

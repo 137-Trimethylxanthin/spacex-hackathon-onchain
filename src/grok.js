@@ -8,6 +8,7 @@ async function chat(messages, tools) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.XAI_API_KEY}` },
     body: JSON.stringify({ model: process.env.XAI_MODEL || 'grok-4.7', messages, tools, tool_choice: 'auto' }),
+    signal: AbortSignal.timeout(240_000),
   });
   if (!res.ok) throw new Error(`xAI ${res.status}: ${(await res.text()).slice(0, 300)}`);
   return (await res.json()).choices[0].message;
@@ -55,10 +56,15 @@ export async function grokSearch(query) {
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.XAI_API_KEY}` },
     // search model: grok-4.5 measured ~13 s vs ~49 s for grok-4.7, same citations
     body: JSON.stringify({ model: process.env.XAI_SEARCH_MODEL || 'grok-4.5', input: [{ role: 'user', content: query }], tools: [{ type: 'web_search' }] }),
+    signal: AbortSignal.timeout(120_000),
   });
   if (!res.ok) throw new Error(`xAI search ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const out = await res.json();
+  if (out.status && out.status !== 'completed') throw new Error(`xAI search ${out.status}`);
   const blocks = (out.output || []).filter((o) => o.type === 'message').flatMap((o) => o.content || []).filter((c) => c.type === 'output_text');
-  const sources = [...new Map(blocks.flatMap((b) => b.annotations || []).filter((a) => a.url).map((a) => [a.url, { title: a.title, url: a.url }])).values()];
-  return { answer: blocks.map((b) => b.text).join('\n').slice(0, 6000), sources: sources.slice(0, 12) };
+  const fromNotes = blocks.flatMap((b) => b.annotations || []).filter((a) => a.url).map((a) => ({ title: a.title, url: a.url }));
+  const fromList = (Array.isArray(out.citations) ? out.citations : []).filter((u) => typeof u === 'string').map((url) => ({ title: url, url }));
+  const answer = blocks.map((b) => b.text).join('\n').slice(0, 6000);
+  if (!answer) throw new Error('xAI search returned no answer'); // empty must not look like "the web had nothing"
+  return { answer, sources: [...new Map([...fromNotes, ...fromList].map((x) => [x.url, x])).values()].slice(0, 12) };
 }

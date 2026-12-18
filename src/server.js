@@ -11,7 +11,7 @@ let busy = false;
 function emit(event) {
   history.push(event);
   const line = `data: ${JSON.stringify(event)}\n\n`;
-  for (const res of clients) res.write(line);
+  for (const res of clients) { try { res.write(line); } catch { clients.delete(res); } }
 }
 
 const json = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
@@ -70,5 +70,8 @@ const server = http.createServer(async (req, res) => {
     json(res, 500, { error: e.message });
   }
 });
+
+// SSE heartbeat: long Grok turns are silent, keep idle connections from being dropped
+setInterval(() => { for (const res of clients) { try { res.write(': ping\n\n'); } catch { clients.delete(res); } } }, 15_000).unref();
 
 server.listen(PORT, '127.0.0.1', () => console.log(`http://localhost:${PORT}  (${chain.name}, board ${process.env.BOARD_ADDRESS || 'not deployed'})`));

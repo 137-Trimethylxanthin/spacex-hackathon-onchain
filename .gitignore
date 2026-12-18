@@ -4,3 +4,4 @@ build/
 *.log
 .omc/
 .omg/
+.playwright-mcp/
