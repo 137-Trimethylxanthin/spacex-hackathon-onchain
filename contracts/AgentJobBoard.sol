@@ -6,6 +6,9 @@ pragma solidity ^0.8.26;
 contract AgentJobBoard {
     enum Status { Open, Claimed, Submitted, Paid, Refunded }
 
+    /// A claimed job that is not submitted within this time can be cancelled by the client.
+    uint256 public constant CLAIM_TIMEOUT = 1 hours;
+
     struct Job {
         address client;
         address verifier;
@@ -14,6 +17,7 @@ contract AgentJobBoard {
         Status status;
         string spec;
         string result;
+        uint256 claimedAt;
     }
 
     Job[] public jobs;
@@ -28,7 +32,7 @@ contract AgentJobBoard {
         require(msg.value > 0, "bounty required");
         require(verifier != address(0), "verifier required");
         id = jobs.length;
-        jobs.push(Job(msg.sender, verifier, address(0), msg.value, Status.Open, spec, ""));
+        jobs.push(Job(msg.sender, verifier, address(0), msg.value, Status.Open, spec, "", 0));
         emit JobPosted(id, msg.sender, verifier, msg.value, spec);
     }
 
@@ -38,6 +42,7 @@ contract AgentJobBoard {
         require(msg.sender != j.client && msg.sender != j.verifier, "conflict of interest");
         j.worker = msg.sender;
         j.status = Status.Claimed;
+        j.claimedAt = block.timestamp;
         emit JobClaimed(id, msg.sender);
     }
 
@@ -69,6 +74,20 @@ contract AgentJobBoard {
         (bool ok, ) = j.client.call{value: j.bounty}("");
         require(ok, "refund failed");
         emit JobRefunded(id, j.client, j.bounty, reason);
+    }
+
+    /// Client gets the bounty back if nobody claimed the job, or the worker went silent.
+    function cancel(uint256 id) external {
+        Job storage j = jobs[id];
+        require(msg.sender == j.client, "not client");
+        require(
+            j.status == Status.Open || (j.status == Status.Claimed && block.timestamp > j.claimedAt + CLAIM_TIMEOUT),
+            "not cancellable"
+        );
+        j.status = Status.Refunded;
+        (bool ok, ) = j.client.call{value: j.bounty}("");
+        require(ok, "refund failed");
+        emit JobRefunded(id, j.client, j.bounty, "cancelled by client");
     }
 
     function jobCount() external view returns (uint256) {

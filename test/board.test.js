@@ -43,5 +43,17 @@ test('escrow lifecycle', async () => {
   const clientBefore = await pub.getBalance({ address: client.address });
   await write(verifier, 'reject', [1n, 'wrong']);
   assert.equal((await pub.getBalance({ address: client.address })) - clientBefore, parseEther('2'));
-  assert.equal(await pub.readContract({ address, abi, functionName: 'jobCount' }), 2n);
+
+  // cancel: open job refundable by client only; stale claim refundable after timeout
+  await write(client, 'postJob', ['third', verifier.address], parseEther('1'));
+  await fails(worker, 'cancel', [2n]);
+  await write(client, 'cancel', [2n]);
+  await write(client, 'postJob', ['fourth', verifier.address], parseEther('1'));
+  await write(worker, 'claim', [3n]);
+  await fails(client, 'cancel', [3n]); // worker still inside the timeout
+  await provider.request({ method: 'evm_increaseTime', params: [3601] });
+  await provider.request({ method: 'evm_mine', params: [] });
+  await write(client, 'cancel', [3n]);
+  await fails(worker, 'submit', [3n, 'too late']);
+  assert.equal(await pub.readContract({ address, abi, functionName: 'jobCount' }), 4n);
 });
