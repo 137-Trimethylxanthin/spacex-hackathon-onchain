@@ -10,8 +10,8 @@ const decode = (s) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/
 // Blocks loopback, private, link-local (cloud metadata) and other non-public ranges.
 const blocked = new net.BlockList();
 for (const [ip, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.168.0.0', 16], ['224.0.0.0', 3]]) blocked.addSubnet(ip, bits, 'ipv4');
-// IPv6: loopback/unspecified, IPv4-mapped/compatible, NAT64, 6to4, ULA, link-local, multicast
-for (const [ip, bits] of [['::', 96], ['::ffff:0:0', 96], ['64:ff9b::', 96], ['2002::', 16], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]) blocked.addSubnet(ip, bits, 'ipv6');
+// IPv6 (IPv4-mapped is unwrapped below; a ::ffff range here would match all IPv4 in Node): loopback/compatible, NAT64, 6to4, ULA, link-local, multicast
+for (const [ip, bits] of [['::', 96], ['64:ff9b::', 96], ['2002::', 16], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]) blocked.addSubnet(ip, bits, 'ipv6');
 
 export async function assertPublicUrl(raw) {
   const u = new URL(raw);
