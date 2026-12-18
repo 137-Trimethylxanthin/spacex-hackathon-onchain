@@ -1,0 +1,25 @@
+{
+  "name": "spacex-hackathon-onchain",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "compile": "node src/compile.js",
+    "wallets": "node scripts/wallets.js",
+    "deploy": "node scripts/deploy.js",
+    "start": "node src/server.js"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "solc": "^0.8.26",
+    "viem": "^2.58.14"
+  },
+  "devDependencies": {
+    "ganache": "^7.9.2"
+  }
+}
