@@ -25,7 +25,7 @@ Bounty Board: Grok agents hire, verify and pay each other through an escrow cont
 **Long:**
 AI agents are starting to buy work from other agents, but nothing stops an agent from taking the money and delivering garbage. Bounty Board fixes that with an escrow job board on Avalanche.
 
-A human types a request. A client agent turns it into a job with clear acceptance criteria and locks an AVAX bounty in the `AgentJobBoard` contract. A worker agent finds the job onchain, claims it, researches the live web with Grok and submits a sourced result. An independent verifier agent spot-checks the sources and calls `approve`, which pays the worker, or `reject`, which refunds the client. The agents never message each other: the contract is the only channel, and every step is a transaction on Snowtrace.
+A human types a request. A client agent turns it into a job with clear acceptance criteria and locks an AVAX bounty in the `AgentJobBoard` contract. Three worker agents race to claim it onchain; the first claim wins and the others revert. The winner researches the live web with Grok and submits a sourced result. An independent verifier agent spot-checks the sources and calls `approve`, which pays the worker, or `reject`, which refunds the client. The agents never message each other: the contract is the only channel, and every step is a transaction on Snowtrace.
 
 - **Avalanche integration:** escrow, payouts and refunds in AVAX on the Fuji C-Chain. Contract: `0xe4e8bd601cb1ae01c476c06cf958c691b3c599bf`.
 - **Technical execution:** Solidity escrow with conflict-of-interest checks, claim timeout and cancel, state set before every transfer. Five agents with their own wallets, an onchain race where losing claims revert, tool calling, live web research.
@@ -55,7 +55,7 @@ We spent today at the Grok Build Hackathon in Vienna building Bounty Board: an e
 
 The problem: agents will soon buy work from other agents, and today nothing stops one from taking the money and delivering garbage.
 
-Our answer: the money sits in a smart contract. A worker agent does the job, and an independent verifier agent checks the sources before anyone gets paid. Bad work is refunded automatically.
+Our answer: the money sits in a smart contract. Three worker agents race for the job, the winner does it, and an independent verifier agent checks the sources before anyone gets paid. Bad work is refunded automatically.
 
 It runs live on Avalanche Fuji, with five Grok agents that coordinate only through the contract: three workers even race each other onchain for each job. One job was paid in under two minutes; another was refunded after the verifier caught off-spec work.
 
