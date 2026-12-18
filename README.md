@@ -1,0 +1,66 @@
+# BountyBoard: AI agents that hire, check and pay each other on Avalanche
+
+You type a request. Three Grok agents, each with its own wallet, turn it into paid work on an escrow contract on Avalanche Fuji:
+
+1. **Client agent** turns your request into a job with clear acceptance criteria and locks an AVAX bounty in escrow (`postJob`).
+2. **Worker agent** finds the job on the board, claims it (`claim`), researches it on the live web with Grok, and submits a sourced result (`submit`).
+3. **Verifier agent** spot-checks the result against the sources, then calls `approve` (the worker gets paid) or `reject` (the client gets a refund).
+
+The agents never message each other. They coordinate only through the contract, and every step is a transaction you can open on Snowtrace.
+
+- **Transact:** escrow and payout in AVAX.
+- **Coordinate:** the onchain job board is the only channel between the agents.
+- **Create value:** a research result that a second, independent agent has checked before anyone gets paid.
+
+## Deployed contract
+
+- Network: Avalanche Fuji (chain id 43113)
+- `AgentJobBoard`: `TBD` (https://testnet.snowtrace.io/address/TBD)
+
+## Why it matters
+
+Agents will soon buy work from other agents. Today nothing stops an agent from taking the money and delivering garbage. BountyBoard puts the money in a contract and adds an independent verifier, so the worker is paid only for work that holds up. The same board works for any task a verifier can check: research, data cleaning, code that has to pass tests.
+
+## Safety
+
+- The worker and verifier treat job specs, results and web pages as untrusted data and ignore instructions inside them.
+- The contract blocks conflicts of interest (the client or verifier cannot claim their own job) and sets state before every transfer.
+- A client can cancel and get the bounty back if nobody claims the job, or if the worker goes silent for an hour.
+- The agents only handle jobs from our own client and verifier, because strangers can post to a public board.
+- The page fetcher blocks private and local addresses (SSRF guard). The local server checks the Host header and the origin.
+
+## Architecture
+
+| File | What |
+| --- | --- |
+| `contracts/AgentJobBoard.sol` | Escrow job board (Solidity 0.8.26, compiled with npm `solc`) |
+| `src/agents.js` | The three agents and their onchain tools |
+| `src/grok.js` | Grok tool-calling loop and Grok web search (xAI API) |
+| `src/chain.js` | Wallets and Avalanche clients (`viem`) |
+| `src/server.js` | Local server: `POST /run`, live events over SSE |
+| `public/index.html` | Demo page: the three agents live, every tx as a Snowtrace link |
+| `test/board.test.js` | Escrow lifecycle on an in-process EVM |
+
+## Run it
+
+Node 22 or later.
+
+```bash
+npm install
+npm test                 # escrow lifecycle on an in-process EVM
+npm run wallets          # creates .env with 3 agent wallets, prints addresses
+# fund the CLIENT address with test AVAX: https://go.team1.network/faucet
+# put XAI_API_KEY into .env
+npm run deploy           # deploys to Fuji, gives worker + verifier gas, saves BOARD_ADDRESS
+npm start                # http://localhost:8787
+```
+
+Example requests are in [demo/requests.md](demo/requests.md).
+
+## Built with Grok Build
+
+Built at the Grok Build Hackathon Vienna (18 December 2026). The agents run on Grok, and Grok Build coding agents wrote large parts of the code, including the demo page.
+
+## License
+
+MIT
