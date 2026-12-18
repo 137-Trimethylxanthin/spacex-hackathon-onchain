@@ -36,6 +36,7 @@ Agents will soon buy work from other agents. Today nothing stops an agent from t
 | `contracts/AgentJobBoard.sol` | Escrow job board (Solidity 0.8.26, compiled with npm `solc`) |
 | `src/agents.js` | The three agents and their onchain tools |
 | `src/grok.js` | Grok tool-calling loop and Grok web search (xAI API) |
+| `src/grok-cli.js`, `src/tool.mjs` | Same agents on the Grok Build CLI: headless `grok -p`, tools called through a token-protected command |
 | `src/chain.js` | Wallets and Avalanche clients (`viem`) |
 | `src/server.js` | Local server: `POST /run`, live events over SSE |
 | `public/index.html` | Demo page: the three agents live, every tx as a Snowtrace link |
@@ -50,7 +51,7 @@ npm install
 npm test                 # escrow lifecycle on an in-process EVM
 npm run wallets          # creates .env with 3 agent wallets, prints addresses
 # fund the CLIENT address with test AVAX: https://go.team1.network/faucet
-# put XAI_API_KEY into .env
+# optional: XAI_API_KEY in .env. Without it the agents run on the Grok Build CLI (grok login once)
 npm run deploy           # deploys to Fuji, gives worker + verifier gas, saves BOARD_ADDRESS
 npm start                # http://localhost:8787
 ```
@@ -59,7 +60,7 @@ Example requests are in [demo/requests.md](demo/requests.md).
 
 ## Built with Grok Build
 
-Built at the Grok Build Hackathon Vienna (18 December 2026). The agents run on Grok, and Grok Build coding agents wrote large parts of the code, including the demo page.
+Built at the Grok Build Hackathon Vienna (18 December 2026). The agents run on Grok (the Grok Build CLI by default, or the xAI API with a key), and Grok Build coding agents wrote large parts of the code, including the demo page.
 
 ## License
 

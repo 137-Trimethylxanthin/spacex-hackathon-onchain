@@ -1,4 +1,6 @@
 // Tiny Grok tool-calling loop over xAI's OpenAI-compatible chat completions API.
+// Without XAI_API_KEY the agents run on the Grok Build CLI instead (grok-cli.js).
+import * as cli from './grok-cli.js';
 const API = process.env.XAI_BASE_URL || 'https://api.x.ai/v1';
 
 async function chat(messages, tools) {
@@ -16,7 +18,7 @@ async function chat(messages, tools) {
  * tools: { name: { description, parameters, run: async (args) => result } }
  */
 export async function runAgent({ role, system, task, tools, emit, maxTurns = 12 }) {
-  if (!process.env.XAI_API_KEY) throw new Error('XAI_API_KEY missing in .env');
+  if (!process.env.XAI_API_KEY) return cli.runAgent({ role, system, task, tools, emit });
   const schema = Object.entries(tools).map(([name, t]) => ({
     type: 'function',
     function: { name, description: t.description, parameters: t.parameters },
@@ -47,6 +49,7 @@ export async function runAgent({ role, system, task, tools, emit, maxTurns = 12 
 
 /** Server-side web search through Grok (Responses API + web_search tool). Returns answer + cited urls. */
 export async function grokSearch(query) {
+  if (!process.env.XAI_API_KEY) return cli.grokSearch(query);
   const res = await fetch(`${API}/responses`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.XAI_API_KEY}` },
