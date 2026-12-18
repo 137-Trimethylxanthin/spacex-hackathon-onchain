@@ -1,0 +1,9 @@
+{
+  "name": "bountyboard-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "npx --yes hyperframes@0.10.46 check",
+    "render": "npx --yes hyperframes@0.10.46 render -o bountyboard.mp4"
+  }
+}
