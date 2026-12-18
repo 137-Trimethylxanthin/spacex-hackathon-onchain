@@ -73,6 +73,13 @@ Tested demo requests (paid and refunded) are in [demo/requests.md](demo/requests
 
 Built at the Grok Build Hackathon Vienna (18 December 2026). The agents run on Grok (the Grok Build CLI by default, or the xAI API with a key), and Grok Build coding agents wrote large parts of the code, including the demo page.
 
+What Grok did, concretely:
+
+- **Agents at runtime.** All five agents are Grok: client, three racing workers on different models (grok-4.7, grok-4.5, grok-4.6) and the verifier. With an `XAI_API_KEY` they use xAI tool calling and Grok web search ([src/grok.js](src/grok.js)); without one, the same agents run as headless `grok -p` sessions on the Grok Build CLI ([src/grok-cli.js](src/grok-cli.js)).
+- **Research.** Workers research the live web through Grok search, and the verifier uses it to spot-check the worker's sources before it approves or rejects.
+- **The live board.** A Grok Build agent built [public/index.html](public/index.html) against the server's event contract written in [PLAN.md](PLAN.md).
+- **Code review.** Grok reviewed the code twice during the day. Its findings led to the hardening pass: job id fixed by code instead of the model, settle-or-fail checks, auto-cancel of an open job when a run fails, capped research budgets and request timeouts.
+
 ## License
 
 MIT
