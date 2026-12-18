@@ -44,7 +44,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12
 .arrow{color:var(--dim)}
 #res{display:none;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--green);border-radius:10px;padding:10px 16px;max-height:24vh;overflow:auto}
 #res.no{border-left-color:var(--amber)}
-#res h3{font-size:13px;letter-spacing:.1em;color:var(--dim);margin-bottom:4px}
+#res h2{font-size:13px;letter-spacing:.1em;color:var(--dim);margin-bottom:4px}
 #resText{font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
 #resWhy{color:var(--dim);margin-top:6px}#resPaid{font-weight:700;margin-top:6px;color:var(--green)}#res.no #resPaid{color:var(--amber)}
 #err{display:none;color:#fff;background:#8b1d1e;border-radius:8px;padding:8px 14px}
@@ -71,7 +71,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12
 <main id="cols"></main>
 <div class="track" id="track" aria-label="Job status"></div>
 <div id="res" aria-live="polite">
-  <h3>RESULT</h3><div id="resText"></div><div id="resWhy"></div><div id="resPaid"></div>
+  <h2>RESULT</h2><div id="resText"></div><div id="resWhy"></div><div id="resPaid"></div>
 </div>
 <div id="txs"><span id="sys"></span></div>
 <script>
