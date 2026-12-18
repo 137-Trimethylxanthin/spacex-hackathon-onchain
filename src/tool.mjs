@@ -3,6 +3,7 @@
 // Prints the tool's JSON result. The token (it starts with the port) identifies the agent's run.
 const [token, name, json = '{}'] = process.argv.slice(2);
 if (!token || !name) { console.error("usage: tool.mjs <token> <tool> '<json args>'"); process.exit(2); }
+if (process.argv.length > 5) { console.error('error: pass exactly one JSON argument in single quotes, nothing after it'); process.exit(2); }
 try {
   const res = await fetch(`http://127.0.0.1:${Number(token.split('-')[0])}/`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, name, args: json }),
