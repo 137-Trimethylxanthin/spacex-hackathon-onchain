@@ -176,7 +176,7 @@ Use the real hash from the recording. Crop the browser chrome. The success pill 
 
 ---
 
-## 5. Prompt for Claude (HyperFrames)
+## 5. Prompt for the video agent (HyperFrames)
 
 Copy from the line `You are cutting...` through `...before you render.`
 
