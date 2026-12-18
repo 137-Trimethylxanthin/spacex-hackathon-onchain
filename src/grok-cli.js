@@ -36,12 +36,19 @@ function toolServer() {
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => { port = server.address().port; server.unref(); ok(port); }));
 }
 
+// The child reads untrusted pages, so it gets no secrets: only what grok needs to find its login.
+const ENV = Object.fromEntries(['PATH', 'HOME', 'USER', 'LANG', 'TMPDIR'].filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+
+// ponytail: grok's permission modes do not hard-block other shell commands (dontAsk and default both
+// let a test `touch` run), so the guards are: no secrets in env, cwd outside the repo, Bash as the only
+// built-in tool for agents, web search off for agents, and grok's auto reviewer. A prompt-injected command
+// could still read files by absolute path; run the demo with XAI_API_KEY (API path) if that matters.
 function grok(prompt, extra = []) {
   mkdirSync(CWD, { recursive: true });
   const args = ['-p', prompt, '--output-format', 'json', '--permission-mode', 'auto', '--no-subagents', '--no-memory',
     ...(process.env.GROK_MODEL ? ['-m', process.env.GROK_MODEL] : []), ...extra];
   return new Promise((ok, fail) => {
-    const p = spawn(GROK, args, { cwd: CWD, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(GROK, args, { cwd: CWD, env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     const timer = setTimeout(() => p.kill('SIGTERM'), TIMEOUT_MS);
     p.stdout.on('data', (d) => { out += d; });
@@ -52,7 +59,7 @@ function grok(prompt, extra = []) {
       let j; try { j = JSON.parse(out.trim()); } catch { /* not JSON */ }
       if (!j) return fail(new Error(`grok exited with code ${code}: ${(err || out).trim().slice(-300)}`));
       if (j.is_error) return fail(new Error(`grok stopped early (${j.subtype || 'error'}): ${String(j.result || '').slice(0, 300)}`));
-      ok(String(j.result ?? ''));
+      ok(String(j.result ?? j.text ?? ''));
     });
   });
 }
@@ -74,7 +81,7 @@ Do the work only through these tools. When you are done, reply with one short fi
   runs.set(token, { role, tools, emit });
   emit({ type: 'thinking', agent: role, on: true });
   try {
-    const text = await grok(`[task] ${task}`, ['--rules', rules, '--allow', `Bash(${cmd} *)`]);
+    const text = await grok(`[task] ${task}`, ['--rules', rules, '--tools', 'Bash', '--disable-web-search', '--allow', `Bash(${cmd} *)`]);
     if (text.trim()) emit({ type: 'log', agent: role, text });
     return text;
   } finally {
